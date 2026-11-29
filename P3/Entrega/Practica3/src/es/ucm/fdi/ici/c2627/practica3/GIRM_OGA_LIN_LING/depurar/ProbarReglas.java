@@ -77,6 +77,14 @@ public class ProbarReglas {
                 }
             }
         }
+     // Pruebas de las tres reglas nuevas de Ghosts.
+        probarComidaFantasmas();
+
+        System.out.println("casos: " + casos + " | fallos: " + fallos);
+
+        if (fallos != 0)
+            throw new IllegalStateException("hay casos de reglas que fallan");
+        
         System.out.println("casos: " + casos + " | fallos: " + fallos);
         if (fallos != 0) throw new IllegalStateException("hay casos de reglas que fallan");
     }
@@ -114,4 +122,112 @@ public class ProbarReglas {
         System.out.println((bien ? "BIEN " : "MAL ") + nombre);
         if (!bien) { fallos++; System.out.println("gana: " + gana + " | esperaba " + prefijo + " " + id); }
     }
+
+private void probarComidaFantasmas() throws JessException {
+
+    Rete rete = new Rete();
+
+    rete.batch(
+        "es/ucm/fdi/ici/c2627/practica3/GIRM_OGA_LIN_LING/ghosts-v2.1.clp"
+    );
+
+    // R3: SUE controla la comida con 8 pildoras.
+    probarComidaGhost(
+        rete,
+        "R3 SUE",
+        "SUE",
+        "R3:",
+        "(FANTASMA (nombre SUE) (comestible false) " +
+        "(enCarcel false) (distPacman 20) " +
+        "(distOtro 20) (ventajaPPill -1000))",
+        "(COMIDA (restantes 8))"
+    );
+
+    // R4: BLINKY controla la comida con 4 pildoras.
+    probarComidaGhost(
+        rete,
+        "R4 BLINKY",
+        "BLINKY",
+        "R4:",
+        "(FANTASMA (nombre BLINKY) (comestible false) " +
+        "(enCarcel false) (distPacman 20) " +
+        "(distOtro 20) (ventajaPPill -1000))",
+        "(COMIDA (restantes 4))"
+    );
+
+    // R5: INKY sustituye a SUE cuando esta encarcelada.
+    probarComidaGhost(
+        rete,
+        "R5 INKY",
+        "INKY",
+        "R5:",
+        "(FANTASMA (nombre INKY) (comestible false) " +
+        "(enCarcel false) (distPacman 20) " +
+        "(distOtro 20) (ventajaPPill -1000))",
+        "(FANTASMA (nombre SUE) (comestible false) " +
+        "(enCarcel true) (distPacman 999) " +
+        "(distOtro 999) (ventajaPPill -1000))",
+        "(COMIDA (restantes 4))"
+    );
+}
+
+private void probarComidaGhost(
+        Rete rete,
+        String nombre,
+        String fantasma,
+        String prefijo,
+        String... hechos
+) throws JessException {
+
+    casos++;
+    rete.reset();
+
+    rete.assertString(
+        "(YO (nombre " + fantasma + "))"
+    );
+
+    for (String hecho : hechos) {
+        rete.assertString(hecho);
+    }
+
+    rete.run();
+
+    Fact gana = null;
+    int prioridad = Integer.MIN_VALUE;
+
+    for (Iterator<?> it = rete.listFacts(); it.hasNext();) {
+        Fact f = (Fact) it.next();
+
+        if (!f.getName().equals("MAIN::ACTION")) {
+            continue;
+        }
+
+        int p = f.getSlotValue("priority").intValue(null);
+
+        if (p > prioridad) {
+            gana = f;
+            prioridad = p;
+        }
+    }
+
+    boolean bien = gana != null
+        && gana.getSlotValue("id")
+                .stringValue(null).equals("controlarPills")
+        && gana.getSlotValue("info")
+                .stringValue(null).startsWith(prefijo)
+        && prioridad == 70;
+
+    System.out.println(
+        (bien ? "BIEN " : "MAL ") + nombre
+    );
+
+    if (!bien) {
+        fallos++;
+        System.out.println(
+            "gana: " + gana +
+            " | esperaba " + prefijo + " controlarPills"
+        );
+    }
+}
+
 }

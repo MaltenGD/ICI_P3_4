@@ -10,5 +10,10 @@
 	<classpathentry kind="lib" path="lib/rival-basico.jar"/>
 	<classpathentry kind="lib" path="lib/rival-intermedio.jar"/>
 	<classpathentry kind="lib" path="lib/rival-avanzado.jar"/>
+	<classpathentry kind="src" path=".apt_generated">
+		<attributes>
+			<attribute name="optional" value="true"/>
+		</attributes>
+	</classpathentry>
 	<classpathentry kind="output" path="bin"/>
 </classpath>

@@ -1,0 +1,83 @@
+Evolución de los fantasmas: v0, v2 y v3
+En v2 detectamos un problema de solapamiento entre las reglas interceptar y perseguir: ambas tenían las mismas condiciones, pero interceptar tenía prioridad 60 frente a la prioridad 10 de perseguir. Esto provocaba que la persecución quedase eclipsada.
+
+También existían reglas específicas para PINKY y SUE que repetían el comportamiento de interceptación, y cuatro reglas independientes para dispersar a los fantasmas.
+
+En v3 hemos realizado los siguientes cambios:
+
+Hemos añadido una condición propia a interceptar: Pac-Man debe estar a más de 10 unidades y el grupo no debe estar apretado.
+Hemos unificado las cuatro reglas de separación en una única regla separar, utilizando la variable ?yo.
+Hemos eliminado interceptarPinky e interceptarSue.
+Hemos conservado las estrategias de control de comida, protección de PPill y presión de BLINKY.
+Resultados de Comparar
+
+
+### Resultados de v3 frente a v2 y v1
+
+#### Puntos concedidos
+```
+== puntos: v2 frente a v1 (menos es mejor) ==
+rival                        v1               v2         D   2·ET_D
+Basico                2150 ± 46        2291 ± 67      +141      163  ruido
+Intermedio           4141 ± 127       5059 ± 195      +918      466  peor
+Avanzado             9120 ± 148      10808 ± 185     +1689      473  peor
+------------------------------------------------------------------------
+MEDIA (3)             5137 ± 67        6053 ± 92      +916      228  peor
+v2 es mejor contra 0 rivales, peor contra 2 y no se distingue contra 1.
+
+== puntos: v3 frente a v2 (menos es mejor) ==
+rival                        v2               v3         D   2·ET_D
+Basico                2291 ± 67        2277 ± 63       -14      184  ruido
+Intermedio           5059 ± 195       5205 ± 147      +145      488  ruido
+Avanzado            10808 ± 185       9496 ± 149     -1312      475  mejor
+------------------------------------------------------------------------
+MEDIA (3)             6053 ± 92        5659 ± 73      -393      235  mejor
+v3 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
+
+```
+#### Turnos por vida
+```
+== turnos por vida: v2 frente a v1 (menos es mejor) ==
+rival                        v1               v2         D   2·ET_D
+Basico                 626 ± 55         816 ± 68      +190      174  peor
+Intermedio            2662 ± 86        3178 ± 73      +517      226  peor
+Avanzado              2266 ± 79        2717 ± 76      +450      219  peor
+------------------------------------------------------------------------
+MEDIA (3)             1851 ± 43        2237 ± 42      +386      120  peor
+v2 es mejor contra 0 rivales, peor contra 3 y no se distingue contra 0.
+
+== turnos por vida: v3 frente a v2 (menos es mejor) ==
+rival                        v2               v3         D   2·ET_D
+Basico                 816 ± 68         568 ± 46      -248      164  mejor
+Intermedio            3178 ± 73        1982 ± 81     -1197      218  mejor
+Avanzado              2717 ± 76        2444 ± 76      -272      215  mejor
+------------------------------------------------------------------------
+MEDIA (3)             2237 ± 42        1665 ± 40      -572      116  mejor
+v3 es mejor contra 3 rivales, peor contra 0 y no se distingue contra 0.
+```
+#### Fantasmas comidos
+```
+== fantasmas comidos: v2 frente a v1 (menos es mejor) ==
+rival                        v1               v2         D   2·ET_D
+Basico              1,93 ± 0,09      2,16 ± 0,11     +0,24     0,28  ruido
+Intermedio          4,19 ± 0,17      5,22 ± 0,26     +1,03     0,61  peor
+Avanzado           12,22 ± 0,20     13,99 ± 0,24     +1,77     0,63  peor
+------------------------------------------------------------------------
+MEDIA (3)           6,11 ± 0,09      7,13 ± 0,12     +1,01     0,31  peor
+v2 es mejor contra 0 rivales, peor contra 2 y no se distingue contra 1.
+
+== fantasmas comidos: v3 frente a v2 (menos es mejor) ==
+rival                        v2               v3         D   2·ET_D
+Basico              2,16 ± 0,11      2,04 ± 0,10     -0,13     0,30  ruido
+Intermedio          5,22 ± 0,26      5,75 ± 0,21     +0,52     0,66  ruido
+Avanzado           13,99 ± 0,24     12,32 ± 0,20     -1,67     0,63  mejor
+------------------------------------------------------------------------
+MEDIA (3)           7,13 ± 0,12      6,70 ± 0,10     -0,42     0,32  mejor
+v3 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
+```
+### Valoración de los cambios
+Elegimos la versión v3 porque consigue mejores resultados medios que v2 en los tres apartados. Destaca la reducción de turnos por vida y la mejora frente al rival avanzado.
+
+Además, v3 tiene una estructura de reglas más sencilla y coherente: evita condiciones duplicadas, permite que las estrategias específicas puedan ganar y reduce cuatro reglas de dispersión a una sola.
+
+Por tanto, consideramos que v3 ofrece un mejor equilibrio entre rendimiento y organización del sistema de reglas. La comparación con v0 queda pendiente de completar para determinar si también supone una mejora respecto a la versión inicial.

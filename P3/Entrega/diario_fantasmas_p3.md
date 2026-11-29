@@ -155,3 +155,295 @@ La media de puntos pasa de 4918 a 4936 (una diferencia imperceptible). Por lo ta
 
 v2 da resultados muy parecidos a v1. Hay mejora contra el rival Avanzado (de 9079 a 8926 y los turnos por vida de 2171 a 2034), pero empeora un poco contra Intermedio. No hay mucha diferencia frente a los rivales individuales.
 
+# REENTREGA Fantasmas
+
+## Fantasmas que se reparten
+
+Evolución de los fantasmas: v0, v2 y v3
+En v2 detectamos un problema de solapamiento entre las reglas interceptar y perseguir: ambas tenían las mismas condiciones, pero interceptar tenía prioridad 60 frente a la prioridad 10 de perseguir. Esto provocaba que la persecución quedase eclipsada.
+
+También existían reglas específicas para PINKY y SUE que repetían el comportamiento de interceptación, y cuatro reglas independientes para dispersar a los fantasmas.
+
+En v3 hemos realizado los siguientes cambios:
+
+Hemos añadido una condición propia a interceptar: Pac-Man debe estar a más de 10 unidades y el grupo no debe estar apretado.
+Hemos unificado las cuatro reglas de separación en una única regla separar, utilizando la variable ?yo.
+Hemos eliminado interceptarPinky e interceptarSue.
+Hemos conservado las estrategias de control de comida, protección de PPill y presión de BLINKY.
+Resultados de Comparar
+
+
+### Resultados de v3 frente a v2 y v1
+
+#### Puntos concedidos
+```
+== puntos: v2 frente a v1 (menos es mejor) ==
+rival                        v1               v2         D   2·ET_D
+Basico                2150 ± 46        2291 ± 67      +141      163  ruido
+Intermedio           4141 ± 127       5059 ± 195      +918      466  peor
+Avanzado             9120 ± 148      10808 ± 185     +1689      473  peor
+------------------------------------------------------------------------
+MEDIA (3)             5137 ± 67        6053 ± 92      +916      228  peor
+v2 es mejor contra 0 rivales, peor contra 2 y no se distingue contra 1.
+
+== puntos: v3 frente a v2 (menos es mejor) ==
+rival                        v2               v3         D   2·ET_D
+Basico                2291 ± 67        2277 ± 63       -14      184  ruido
+Intermedio           5059 ± 195       5205 ± 147      +145      488  ruido
+Avanzado            10808 ± 185       9496 ± 149     -1312      475  mejor
+------------------------------------------------------------------------
+MEDIA (3)             6053 ± 92        5659 ± 73      -393      235  mejor
+v3 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
+
+```
+#### Turnos por vida
+```
+== turnos por vida: v2 frente a v1 (menos es mejor) ==
+rival                        v1               v2         D   2·ET_D
+Basico                 626 ± 55         816 ± 68      +190      174  peor
+Intermedio            2662 ± 86        3178 ± 73      +517      226  peor
+Avanzado              2266 ± 79        2717 ± 76      +450      219  peor
+------------------------------------------------------------------------
+MEDIA (3)             1851 ± 43        2237 ± 42      +386      120  peor
+v2 es mejor contra 0 rivales, peor contra 3 y no se distingue contra 0.
+
+== turnos por vida: v3 frente a v2 (menos es mejor) ==
+rival                        v2               v3         D   2·ET_D
+Basico                 816 ± 68         568 ± 46      -248      164  mejor
+Intermedio            3178 ± 73        1982 ± 81     -1197      218  mejor
+Avanzado              2717 ± 76        2444 ± 76      -272      215  mejor
+------------------------------------------------------------------------
+MEDIA (3)             2237 ± 42        1665 ± 40      -572      116  mejor
+v3 es mejor contra 3 rivales, peor contra 0 y no se distingue contra 0.
+```
+#### Fantasmas comidos
+```
+== fantasmas comidos: v2 frente a v1 (menos es mejor) ==
+rival                        v1               v2         D   2·ET_D
+Basico              1,93 ± 0,09      2,16 ± 0,11     +0,24     0,28  ruido
+Intermedio          4,19 ± 0,17      5,22 ± 0,26     +1,03     0,61  peor
+Avanzado           12,22 ± 0,20     13,99 ± 0,24     +1,77     0,63  peor
+------------------------------------------------------------------------
+MEDIA (3)           6,11 ± 0,09      7,13 ± 0,12     +1,01     0,31  peor
+v2 es mejor contra 0 rivales, peor contra 2 y no se distingue contra 1.
+
+== fantasmas comidos: v3 frente a v2 (menos es mejor) ==
+rival                        v2               v3         D   2·ET_D
+Basico              2,16 ± 0,11      2,04 ± 0,10     -0,13     0,30  ruido
+Intermedio          5,22 ± 0,26      5,75 ± 0,21     +0,52     0,66  ruido
+Avanzado           13,99 ± 0,24     12,32 ± 0,20     -1,67     0,63  mejor
+------------------------------------------------------------------------
+MEDIA (3)           7,13 ± 0,12      6,70 ± 0,10     -0,42     0,32  mejor
+v3 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
+```
+### Valoración de los cambios
+Elegimos la versión v3 porque consigue mejores resultados medios que v2 en los tres apartados. Destaca la reducción de turnos por vida y la mejora frente al rival avanzado.
+
+Además, v3 tiene una estructura de reglas más sencilla y coherente: evita condiciones duplicadas, permite que las estrategias específicas puedan ganar y reduce cuatro reglas de dispersión a una sola.
+
+Por tanto, consideramos que v3 ofrece un mejor equilibrio entre rendimiento y organización del sistema de reglas. La comparación con v0 queda pendiente de completar para determinar si también supone una mejora respecto a la versión inicial.
+
+## La comida que nadie controla
+Usamos los archivos GhostsInput2.java y ghostsv2.1.clp.
+Modificamos Ghosts.java
+
+BIEN R3 SUE
+BIEN R4 BLINKY
+BIEN R5 INKY
+
+Estas reglas ahora funcionan correctamente en sus respectivos casos de prueba.
+
+Para evaluar el cambio introducido en la versión v2.1, se ha utilizado la clase Comparar, enfrentando la nueva versión con la versión anterior v2.
+
+Se han ejecutado 300 partidas por versión y rival, utilizando las mismas semillas (del 1 al 300) y las mismas métricas.
+
+Resultados:
+```
+300 partidas por versión y rival, semillas 1 a 300, comparando fantasmas.
+
+== puntos: v2.1 frente a v2 (menos es mejor) ==
+rival                        v2             v2.1         D   2·ET_D
+Basico                2432 ± 74        2354 ± 70       -78      204  ruido
+Intermedio           4948 ± 186       5004 ± 202       +56      550  ruido
+Avanzado            10791 ± 172      10904 ± 167      +113      480  ruido
+------------------------------------------------------------------------
+MEDIA (3)             6057 ± 88        6087 ± 91       +30      253  ruido
+v2.1 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
+
+== turnos por vida: v2.1 frente a v2 (menos es mejor) ==
+rival                        v2             v2.1         D   2·ET_D
+Basico                 748 ± 64         721 ± 60       -27      175  ruido
+Intermedio            3156 ± 75        3174 ± 73       +18      208  ruido
+Avanzado              2837 ± 75        2790 ± 75       -48      212  ruido
+------------------------------------------------------------------------
+MEDIA (3)             2247 ± 41        2228 ± 40       -19      115  ruido
+v2.1 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
+
+== fantasmas comidos: v2.1 frente a v2 (menos es mejor) ==
+rival                        v2             v2.1         D   2·ET_D
+Basico              2,16 ± 0,11      2,08 ± 0,11     -0,07     0,31  ruido
+Intermedio          5,14 ± 0,24      5,14 ± 0,25     +0,00     0,70  ruido
+Avanzado           14,10 ± 0,22     14,12 ± 0,22     +0,01     0,62  ruido
+------------------------------------------------------------------------
+MEDIA (3)           7,13 ± 0,12      7,11 ± 0,12     -0,02     0,33  ruido
+v2.1 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
+```
+
+En las tres métricas, las diferencias se encuentran dentro del margen de error.
+
+En conclusión, la incorporación del control de comida permite activar las tres reglas que anteriormente no se ejecutaban, pero no produce una mejora estadísticamente significativa en el rendimiento global de los fantasmas frente a v2.
+
+Por tanto, el cambio cumple su objetivo funcional, aunque experimentalmente ambas versiones presentan un rendimiento equivalente dentro del margen de error observado.
+
+## Emboscar por delante
+Usamos los archivos GhostsInput2.java y ghostsv2.2.clp.
+Modificamos Ghosts.java
+
+En esta versión hemos introducido una nueva acción de emboscada que corrige el error de la implementación anterior. Antes, el cálculo de los pasos de predicción utilizaba repetidamente la posición del fantasma, en lugar de avanzar desde la posición de Ms. Pac-Man. La nueva acción calcula correctamente un objetivo situado hasta PASOS_PREDICCION nodos por delante de Ms. Pac-Man, siguiendo su dirección actual.
+
+Hemos mantenido la acción antigua y creado una nueva implementación para poder comparar ambas versiones sin modificar el resto del comportamiento. Las reglas de interceptación pasan a utilizar la nueva acción.
+
+Observación en VerPartida
+
+Al observar las partidas y la traza, comprobamos que las distintas estrategias siguen activándose según sus prioridades. Se producen situaciones de interceptación, persecución, huida y búsqueda de zonas con comida. La traza muestra que las reglas de interceptación se activan en diferentes momentos y que pueden perder frente a otras acciones de mayor prioridad.
+
+Resultados de Comparar
+
+Se realizaron 300 partidas por versión y rival, utilizando las semillas de la 1 a la 300.
+
+En puntos, v2.2 obtiene una media de 6049 frente a los 6245 de v2.1. La diferencia es de -196 puntos, pero queda por debajo del umbral de incertidumbre (2·ET_D = 259), por lo que se considera ruido.
+
+En turnos por vida, ambas versiones prácticamente empatan: 2225 frente a 2227.
+
+En fantasmas comidos, v2.2 obtiene 7,20 frente a 7,38 de v2.1, una diferencia de -0,18 que tampoco resulta significativa.
+```
+300 partidas por versión y rival, semillas 1 a 300, comparando fantasmas.
+
+== puntos: v2.1 frente a v2 (menos es mejor) ==
+rival                        v2             v2.1         D   2·ET_D
+Basico                2440 ± 69        2391 ± 71       -48      197  ruido
+Intermedio           5057 ± 190       5381 ± 205      +324      559  ruido
+Avanzado            10769 ± 174      10963 ± 172      +194      490  ruido
+------------------------------------------------------------------------
+MEDIA (3)             6089 ± 89        6245 ± 92      +157      256  ruido
+v2.1 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
+
+== puntos: v2.2 frente a v2.1 (menos es mejor) ==
+rival                      v2.1             v2.2         D   2·ET_D
+Basico                2391 ± 71        2392 ± 67        +1      194  ruido
+Intermedio           5381 ± 205       5114 ± 193      -267      562  ruido
+Avanzado            10963 ± 172      10641 ± 182      -323      501  ruido
+------------------------------------------------------------------------
+MEDIA (3)             6245 ± 92        6049 ± 91      -196      259  ruido
+v2.2 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
+
+== turnos por vida: v2.1 frente a v2 (menos es mejor) ==
+rival                        v2             v2.1         D   2·ET_D
+Basico                 710 ± 60         709 ± 60        -1      169  ruido
+Intermedio            3214 ± 73        3178 ± 76       -36      210  ruido
+Avanzado              2723 ± 77        2792 ± 74       +70      213  ruido
+------------------------------------------------------------------------
+MEDIA (3)             2216 ± 41        2227 ± 41       +11      115  ruido
+v2.1 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
+
+== turnos por vida: v2.2 frente a v2.1 (menos es mejor) ==
+rival                      v2.1             v2.2         D   2·ET_D
+Basico                 709 ± 60         853 ± 66      +144      179  ruido
+Intermedio            3178 ± 76        3148 ± 75       -30      214  ruido
+Avanzado              2792 ± 74        2673 ± 75      -119      210  ruido
+------------------------------------------------------------------------
+MEDIA (3)             2227 ± 41        2225 ± 42        -2      116  ruido
+v2.2 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
+
+== fantasmas comidos: v2.1 frente a v2 (menos es mejor) ==
+rival                        v2             v2.1         D   2·ET_D
+Basico              2,25 ± 0,11      2,17 ± 0,11     -0,08     0,32  ruido
+Intermedio          5,16 ± 0,25      5,62 ± 0,26     +0,46     0,72  ruido
+Avanzado           14,08 ± 0,23     14,34 ± 0,22     +0,26     0,63  ruido
+------------------------------------------------------------------------
+MEDIA (3)           7,16 ± 0,12      7,38 ± 0,12     +0,21     0,33  ruido
+v2.1 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
+
+== fantasmas comidos: v2.2 frente a v2.1 (menos es mejor) ==
+rival                      v2.1             v2.2         D   2·ET_D
+Basico              2,17 ± 0,11      2,14 ± 0,11     -0,03     0,31  ruido
+Intermedio          5,62 ± 0,26      5,42 ± 0,25     -0,20     0,73  ruido
+Avanzado           14,34 ± 0,22     14,04 ± 0,23     -0,30     0,64  ruido
+------------------------------------------------------------------------
+MEDIA (3)           7,38 ± 0,12      7,20 ± 0,12     -0,18     0,34  ruido
+v2.2 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
+```
+Conclusión
+
+La nueva predicción parece ofrecer resultados ligeramente mejores en las tres métricas, especialmente en puntos frente a los rivales Intermedio y Avanzado. Sin embargo, ninguna diferencia supera el margen de incertidumbre estadística.
+
+Por tanto, no podemos concluir que v2.2 sea mejor que v2.1. La modificación corrige el error de implementación y consigue una tendencia favorable, pero todavía no demuestra una mejora significativa en el rendimiento global.
+
+## La IA, declarada
+
+Durante el desarrollo de la práctica se ha utilizado ChatGPT como herramienta de apoyo para programar los controladores de los fantasmas. En su mayoría para trabajar con las reglas .clp y su conexión con Java.
+
+### Sesión 1 – Versión v0: port de GhostsV0Me a reglas
+Ficheros: ghosts-v0.clp, GhostsInput.java y LogicaFantasma.java.
+Objetivo: Adaptar la máquina de estados del controlador GhostsV0Me de la práctica anterior a un sistema de reglas Jess/CLIPS.
+
+Prompt utilizado:
+
+Quiero adaptar mi controlador GhostsV0Me de la práctica anterior a esta práctica, que utiliza Jess y reglas CLIPS. Quiero mantener los comportamientos que ya tenía, pero trasladar las decisiones a reglas. Crea una estructura con reglas para huir cuando el fantasma sea comestible, perseguir a Ms. Pac-Man, emboscar, proteger las píldoras de poder y dispersar a los fantasmas cuando estén demasiado juntos. 
+
+Cambios realizados:
+
+Se organizó la lógica en un único archivo de reglas para los cuatro fantasmas, utilizando el hecho YO para identificar cuál estaba actuando. También se separaron los cálculos matemáticos de las reglas y se llevaron a métodos auxiliares de Java en LogicaFantasma.java. Se adaptaron las acciones a las clases que heredan de RulesAction.
+
+### Sesión 2 – Versión v1: huida preventiva de las píldoras de poder
+Fichero: ghosts-v1.clp.
+Objetivo: Añadir una regla para evitar que los fantasmas se acerquen demasiado a Ms. Pac-Man cuando está cerca de una píldora de poder.
+
+Prompt utilizado:
+Quiero añadir una regla nueva al archivo ghosts-v1.clp. El problema es que los fantasmas siguen persiguiendo a Ms. Pac-Man cuando está muy cerca de una píldora de poder y después se los come fácilmente. Crea una regla llamada huirDeLaPPill que compruebe que Ms. Pac-Man está a menos de 15 pasos de una píldora de poder y que el fantasma que está actuando está a menos de 20 pasos de ella. Si se cumplen las condiciones y el fantasma no es comestible ni está en la cárcel, debe generar una acción de huida. 
+
+Cambios realizados:
+
+Se incorporó la regla huirDeLaPPill con prioridad 45, comprobando que Ms. Pac-Man estuviera a menos de 15 pasos de una píldora de poder y que el fantasma estuviera a menos de 20 pasos de ella. Posteriormente, al observar que provocaba huidas demasiado anticipadas y empeoraba el control del mapa, se decidió revisar esta estrategia para la siguiente versión.
+
+### Sesión 3 – Versión v2: quince reglas
+Fichero: ghosts-v2.clp.
+Objetivo: Ampliar las reglas de comportamiento de los cuatro fantasmas, incorporando interceptación, control de comida, dispersión y persecución.
+
+Prompt utilizado:
+Quiero desarrollar una nueva versión del archivo ghosts-v2.clp a partir de las reglas anteriores. Necesito quince reglas para BLINKY, PINKY, INKY y SUE. Organiza las prioridades para que primero se compruebe la huida cuando somos comestibles, después el control de comida y la interceptación, y finalmente las estrategias de dispersión, protección de píldoras de poder, roles individuales y persecución. PINKY debe poder emboscar a Ms. Pac-Man, INKY debe proteger las píldoras de poder y colaborar en el control de comida, y BLINKY y SUE deben controlar las últimas píldoras normales. Añade también reglas para evitar que los fantasmas se agrupen cuando Ms. Pac-Man está lejos.
+
+Cambios realizados:
+
+Se organizaron las reglas mediante prioridades para distinguir entre huida, control de comida, interceptación, dispersión y persecución. Se mantuvieron comportamientos específicos para BLINKY, PINKY, INKY y SUE. También se ajustaron las condiciones para controlar cuándo debía actuar cada estrategia.
+
+### Reentrega – Versión v3: simplificación de las reglas
+Fichero: ghosts-v2.clp y versión posterior v3.
+Objetivo: Corregir el solapamiento entre las reglas de interceptación y persecución y simplificar las reglas de dispersión.
+
+Prompt utilizado: Revisa las reglas de mi controlador de fantasmas. Tengo un problema porque las reglas de interceptar y perseguir pueden activarse con las mismas condiciones, pero interceptar tiene mayor prioridad y termina eclipsando a perseguir. Quiero que interceptar solo se active cuando Ms. Pac-Man esté a más de diez unidades y el grupo de fantasmas no esté apretado. También quiero simplificar las cuatro reglas de separación, que actualmente son específicas para BLINKY, PINKY, INKY y SUE. Unifícalas en una sola regla usando la variable ?yo para identificar al fantasma. 
+
+Cambios realizados:
+
+Se añadió una condición propia a la interceptación: Ms. Pac-Man debía estar a más de diez unidades y el grupo no podía estar apretado. Se unificaron las cuatro reglas de separación en una única regla separar, utilizando la variable ?yo, y se eliminaron las reglas duplicadas interceptarPinky e interceptarSue.
+
+### Reentrega – Versión v2.1: control de comida
+Ficheros: GhostsInput2.java, ghostsv2.1.clp y Ghosts.java.
+Objetivo: Conseguir que BLINKY, INKY y SUE controlasen correctamente las últimas píldoras normales del mapa.
+
+Prompt utilizado: Revisa el control de comida de mi controlador de fantasmas. Necesito que SUE, BLINKY e INKY se encarguen de controlar las últimas píldoras normales del mapa según sus respectivos roles. Modifica las reglas R3, R4 y R5 para que se activen en los casos correspondientes. Utiliza GhostsInput2.java para preparar los datos que necesitan las reglas y adapta Ghosts.java para pasar correctamente esa información al motor. 
+
+Cambios realizados:
+
+Se adaptaron las reglas R3, R4 y R5 para que cada fantasma pudiera encargarse del control de comida en su situación correspondiente. Se modificó también Ghosts.java para conectar la nueva información de entrada con las reglas.
+
+### Reentrega – Versión v2.2: corrección de la predicción de emboscada
+Ficheros: GhostsInput2.java, ghostsv2.2.clp y Ghosts.java.
+Objetivo: Corregir el cálculo de la posición futura de Ms. Pac-Man para mejorar la acción de emboscada.
+
+Prompt utilizado:
+Revisa la implementación de mi acción de emboscada porque la predicción de la posición futura de Ms. Pac-Man no funciona correctamente. El problema es que el cálculo de los pasos de predicción utiliza repetidamente la posición del fantasma en lugar de avanzar desde la posición actual de Ms. Pac-Man. Quiero que la nueva implementación siga la dirección actual de Ms. Pac-Man y calcule una posición objetivo situada hasta PASOS_PREDICCION nodos por delante. Mantén la acción antigua para poder comparar los resultados y crea una nueva implementación. 
+
+Cambios realizados:
+
+Se corrigió la predicción para que avanzase desde la posición y dirección de Ms. Pac-Man, en lugar de utilizar repetidamente la posición del fantasma. Se conservó la implementación antigua y se creó una nueva acción para poder comparar ambas versiones sin modificar el resto del comportamiento.

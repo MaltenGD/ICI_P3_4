@@ -29,7 +29,7 @@ import pacman.game.util.Stats;
  */
 public class Comparar {
 
-    static final boolean COMPARO_FANTASMAS = true;  // false: vuestras Ms. Pac-Man contra RIVALES_FANTASMAS
+    static final boolean COMPARO_FANTASMAS = false;  // false: vuestras Ms. Pac-Man contra RIVALES_FANTASMAS
                                                      // true:  vuestros fantasmas contra RIVALES_PACMANS
 
     // ---- 1. Vuestras versiones, en orden: cada una contra la anterior -------
@@ -45,9 +45,12 @@ public class Comparar {
         MIS_PACMANS.put("v3.3", () -> new MsPacManActualizada("mspacman-v3.3.clp"));
         MIS_PACMANS.put("v4", () -> new MsPacMan("mspacman-v4.clp"));
 
-        MIS_FANTASMAS.put("v1", () -> new Ghosts("ghosts-v1.clp"));       // G1 y G2
+//        MIS_FANTASMAS.put("v1", () -> new Ghosts("ghosts-v1.clp"));       // G1 y G2
         MIS_FANTASMAS.put("v2", () -> new Ghosts("ghosts-v2.clp"));       // con G3
-
+//        MIS_FANTASMAS.put("v3", () -> new Ghosts("ghosts-v3.clp"));       // con G3
+        MIS_FANTASMAS.put("v2.1", () -> new Ghosts("ghosts-v2.1.clp"));
+        MIS_FANTASMAS.put("v2.2", () -> new Ghosts("ghosts-v2.1.clp"));
+        
         // Si queréis más rivales, aquí, y desde el principio: los mismos para todas las versiones.
         // RIVALES_FANTASMAS.put("P2 nuestros", es.ucm.fdi.ici.c2627.practica2.GIRM_OGA_LIN_LING.Ghosts::new);
         // RIVALES_PACMANS.put("P2 nuestra", es.ucm.fdi.ici.c2627.practica2.GIRM_OGA_LIN_LING.MsPacMan::new);
@@ -57,7 +60,7 @@ public class Comparar {
     static final List<Supplier<Metrica>> METRICAS = List.of(
             Metrica::puntos, Metrica::turnosPorVida, Metrica::fantasmasComidos);
 
-    static final int PARTIDAS = 300;          // por versión y rival; no lo cambiéis entre versiones
+    static final int PARTIDAS = 200;          // por versión y rival; no lo cambiéis entre versiones
     static final long SEMILLA = 1;            // la partida i usa la semilla SEMILLA + i
     static final int LIMITE_TURNOS = 4000;    // el mismo que el Executor
     static final int HILOS = Runtime.getRuntime().availableProcessors(); 

@@ -119,6 +119,49 @@ public final class LogicaFantasma {
         return perseguir(game, f);
     }
 
+
+    // ------------------------------------------------------------------
+    // EMBOSCAR CON PREDICCION CORREGIDA
+    // Predice PASOS_PREDICCION nodos por delante de Pac-Man.
+    // ------------------------------------------------------------------
+
+    public static MOVE emboscarPrediccion(Game game, GHOST f) {
+
+        int nodo = game.getGhostCurrentNodeIndex(f);
+        MOVE ultimo = game.getGhostLastMoveMade(f);
+        int pacman = game.getPacmanCurrentNodeIndex();
+
+        int objetivo = pacman;
+        MOVE direccion = game.getPacmanLastMoveMade();
+
+        for (int i = 0; i < PASOS_PREDICCION; i++) {
+
+            // Avanzamos desde el ultimo nodo predicho,
+            // no desde la posicion del fantasma.
+            int siguiente = game.getNeighbour(objetivo, direccion);
+
+            if (siguiente == -1) break;
+
+            objetivo = siguiente;
+
+            // No predecimos mas alla de una interseccion.
+            if (game.isJunction(objetivo)) break;
+        }
+
+        if (objetivo != -1 && objetivo != pacman) {
+
+            int[] camino =
+                game.getShortestPath(nodo, objetivo, ultimo);
+
+            if (camino != null && camino.length >= 2) {
+                return primerMovimiento(game, nodo, camino);
+            }
+        }
+
+        return perseguir(game, f);
+    }
+
+    
     // ------------------------------------------------------------------
     //  GUARDAR PPILL (rol de INKY)
     // ------------------------------------------------------------------
