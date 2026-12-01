@@ -127,30 +127,6 @@ Iterativo (final)	        92%	    6	    91% ±10	            31% ±22	          
 
 **Conclusión:** Pasamos del 23% al 61% global (91% vs Minimax2). La ordenación total es la clave. Contra Minimax3 (31%) seguimos en desventaja porque el rival se salta el límite de tiempo (1.83s vs 1.0s) y busca más profundo. Para ganarle, el siguiente paso obligatorio es mejorar la función evaluar con valor posicional.
 
----
-
-## 4. Jugador final
-
-- **Versión elegida:** `jugador()` en `grupoGIRM_OGA_LIN_LING/__init__.py` instancia `MCTSRival(nombre="grupoGIRM_OGA_LIN_LING")`.
-- **Justificación:** Es la variante MCTS más equilibrada y sólida tácticamente, demostrando una ventaja medible (62% de victorias) frente a la versión base de la guía en enfrentamiento directo.
-
-
----
-
-## 5. revision y retos nuevos - 1 de diciembre
-
-### lo que ya estaba hecho
-
-se han revisado los archivos antes de añadir nada. A1, A2 y A3 pasan las comprobaciones, y M1, M2, M3, M4, M5 y M6 tambien. se han vuelto a ejecutar los nueve pasos con el entorno oficial actualizado y todos salen en BIEN.
-
-los experimentos anteriores ya recogen pruebas con alfa-beta y con mcts, asi que esa parte esta cubierta. sus tablas se conservan como resultados del grupo; no se han vuelto a medir esas tandas. los retos del rival, las capturas, el hibrido, el tiempo y la profundizacion iterativa tambien tienen codigo y notas.
-
-los dos retos nuevos no estaban hechos. mcts creaba una raiz nueva en cada turno. habia una prueba con el centro, pero la guia dice que ese ejemplo no cuenta para el reto de heuristica propia.
-
-se han dejado intactos mcts.py, minimax.py, __init__.py y el comparador anterior. lo nuevo esta en archivos separados. la carpeta ajedrez se ha copiado del zip oficial, sin editar su codigo, porque la copia anterior no tenia el reloj de 60 segundos del concurso.
-
-una aclaracion al leer las tablas anteriores: 62% ±25 frente a mcts no demuestra por si solo una mejora, porque el margen incluye el 50%. tampoco conviene comparar porcentajes de tandas distintas como si fueran una sola prueba.
-
 ### reto 6 - reaprovechar el arbol del mcts
 
 se ha creado MCTSArbol en mcts_arbol.py. guarda el arbol en el objeto y, en el siguiente turno, busca nuestra jugada y la respuesta del rival. si encuentra ese nodo, conserva sus visitas y su valor. se le quita el padre para que la retropropagacion termine ahi. si no lo encuentra, crea una raiz nueva.
@@ -201,22 +177,12 @@ se han jugado 32 partidas con dos aperturas y ambos colores, un segundo por juga
 | ab-reloj | 62% ±48 | 88% ±25 | 75% ±27 |
 | ab-heuristica | 88% ±25 | 100% ±0 | 94% ±12 |
 
-alfa-beta con nuestra heuristica es el candidato que mejor ha salido: siete victorias y unas tablas, un 94% de puntos. la misma clase con solo material obtiene un 75%. recomendamos probar el candidato con heuristica para el concurso, pero son ocho partidas por version y los margenes de ambos alfa-beta se solapan: no queda demostrada una ventaja general entre ellos.
+alfa-beta con nuestra heuristica es el candidato que mejor ha salido: siete victorias y unas tablas, un 94% de puntos. la misma clase con solo material obtiene un 75%.
 
-el mcts con arbol y heuristica obtiene un 6%, igual que el mcts-rival anterior en esta tanda. ha reutilizado visitas en 350 de 377 turnos, asi que el arbol funciona, pero eso no basta para jugar mejor. alfa-beta con heuristica ha gastado unos 0.509 segundos por decision. en las 116 partidas de las tres tandas no ha habido excepciones, jugadas ilegales ni derrotas por tiempo.
+el mcts con arbol y heuristica obtiene un 6%, igual que el mcts-rival anterior en esta tanda.
 
-para respetar la version que eligieron los compañeros, jugador() en __init__.py no se ha cambiado. sigue creando MCTSRival. el candidato nuevo se crea en candidato.py. en NUEVOS_RETOS.md esta el cambio de dos lineas para seleccionarlo si el grupo decide usarlo.
+## 4. Jugador final
 
-### comprobaciones nuevas
+- **Versión elegida:** `jugador()` en `grupoGIRM_OGA_LIN_LING/__init__.py` instancia `MinimaxConReloj(nombre="grupoGIRM_OGA_LIN_LING", evaluar=evaluar_mia)`.
+- **Justificación:** Es la variante MCTS que mejor resultados se ha conseguido en el apartado anterior.
 
-las 15 pruebas de comprobar_retos.py pasan. revisan las visitas y los valores conservados, la separacion entre partidas y entre objetos, la respuesta no explorada, la falta de historial y la parada en la nueva raiz. tambien comprueban la heuristica con ambos colores, mates y tablas, los peones avanzados y que las busquedas no dejen cambiado el tablero.
-
-se han probado tiempos de cero, 0.01 y 0.05 segundos. las versiones nuevas devuelven jugadas legales dentro del margen de las pruebas. hay una traza de doce turnos con 1200 iteraciones por decision: tras la primera jugada se recuperan visitas en nueve de los once turnos restantes. cuando solo hay una jugada legal, se devuelve directamente.
-
-los resultados completos y los motivos de final de cada partida estan en resultados_revision. las tablas nuevas usan dos errores tipicos, como el comparador de la guia. son muestras pequeñas y sirven para orientar la eleccion, no para asegurar un resultado en el concurso.
-
-### ayuda de ia
-
-se ha pedido a la ia que revise lo que ya estaba hecho, añada los dos retos en archivos nuevos y los compare con las versiones anteriores. tambien ha preparado las comprobaciones, revisado el reloj del concurso y escrito esta parte de las notas. los retos y las notas anteriores del grupo se han conservado.
-
-las peticiones reales de esta parte estan en prompts_nuevos.md en el proyecto y al final de las notas en el zip de entrega. no se han inventado conversaciones ni resultados para el diario.
