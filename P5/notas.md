@@ -184,5 +184,5 @@ el mcts con arbol y heuristica obtiene un 6%, igual que el mcts-rival.
 ## 4. Jugador final
 
 - **Versión elegida:** `jugador()` en `grupoGIRM_OGA_LIN_LING/__init__.py` instancia `MinimaxConReloj(nombre="grupoGIRM_OGA_LIN_LING", evaluar=evaluar_mia)`.
-- **Justificación:** Es la variante MCTS que mejor resultados se ha conseguido en el apartado anterior.
+- **Justificación:** Es la variante que mejor resultados se ha conseguido en el apartado anterior.
 
