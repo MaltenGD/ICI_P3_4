@@ -133,3 +133,90 @@ Iterativo (final)	        92%	    6	    91% ±10	            31% ±22	          
 
 - **Versión elegida:** `jugador()` en `grupoGIRM_OGA_LIN_LING/__init__.py` instancia `MCTSRival(nombre="grupoGIRM_OGA_LIN_LING")`.
 - **Justificación:** Es la variante MCTS más equilibrada y sólida tácticamente, demostrando una ventaja medible (62% de victorias) frente a la versión base de la guía en enfrentamiento directo.
+
+
+---
+
+## 5. revision y retos nuevos - 1 de diciembre
+
+### lo que ya estaba hecho
+
+se han revisado los archivos antes de añadir nada. A1, A2 y A3 pasan las comprobaciones, y M1, M2, M3, M4, M5 y M6 tambien. se han vuelto a ejecutar los nueve pasos con el entorno oficial actualizado y todos salen en BIEN.
+
+los experimentos anteriores ya recogen pruebas con alfa-beta y con mcts, asi que esa parte esta cubierta. sus tablas se conservan como resultados del grupo; no se han vuelto a medir esas tandas. los retos del rival, las capturas, el hibrido, el tiempo y la profundizacion iterativa tambien tienen codigo y notas.
+
+los dos retos nuevos no estaban hechos. mcts creaba una raiz nueva en cada turno. habia una prueba con el centro, pero la guia dice que ese ejemplo no cuenta para el reto de heuristica propia.
+
+se han dejado intactos mcts.py, minimax.py, __init__.py y el comparador anterior. lo nuevo esta en archivos separados. la carpeta ajedrez se ha copiado del zip oficial, sin editar su codigo, porque la copia anterior no tenia el reloj de 60 segundos del concurso.
+
+una aclaracion al leer las tablas anteriores: 62% ±25 frente a mcts no demuestra por si solo una mejora, porque el margen incluye el 50%. tampoco conviene comparar porcentajes de tandas distintas como si fueran una sola prueba.
+
+### reto 6 - reaprovechar el arbol del mcts
+
+se ha creado MCTSArbol en mcts_arbol.py. guarda el arbol en el objeto y, en el siguiente turno, busca nuestra jugada y la respuesta del rival. si encuentra ese nodo, conserva sus visitas y su valor. se le quita el padre para que la retropropagacion termine ahi. si no lo encuentra, crea una raiz nueva.
+
+antes de reutilizarlo comprueba tambien el historial, el color y la posicion anterior. asi no mezcla partidas ni usa el arbol de un tablero distinto. las visitas se pueden ver con traza_arbol.py; no se imprimen dentro del jugador.
+
+se han jugado 36 partidas, con dos aperturas y ambos colores, 0.1 segundos por jugada y un limite de 100 medias jugadas. cada casilla tiene solo cuatro partidas. mcts es la version anterior sin parada anticipada. sin-arbol usa el mismo codigo nuevo que arbol, pero desactiva la reutilizacion, para aislar ese cambio.
+
+| version | Voraz | AlfaBeta2 | mcts | total |
+|---|---:|---:|---:|---:|
+| mcts | 50% ±58 | 0% ±0 | 25% ±50 | 25% ±26 |
+| sin-arbol | 88% ±25 | 0% ±0 | 12% ±25 | 33% ±26 |
+| arbol | 62% ±48 | 0% ±0 | 38% ±48 | 33% ±26 |
+
+la version arbol ha reutilizado visitas en 211 de sus 443 turnos y ha conservado 411 visitas en total. en esta tanda, arbol y sin-arbol terminan con el mismo 33% de puntos. el arbol se aprovecha, pero no se ha visto una mejora clara de fuerza. con tan poco tiempo, muchas ramas guardadas tienen pocas visitas.
+
+### reto 7 - nuestra heuristica
+
+se ha creado heuristica.py para valorar algo mas que el material. da un premio pequeño a los peones que avanzan, sobre todo si no tienen peones rivales delante, a los caballos alejados del borde y a conservar los dos alfiles. con damas, valora los peones delante del rey; sin damas, que el rey se acerque al centro.
+
+se usa 0.04 por fila avanzada y 0.08 extra si el peon es pasado. los dos alfiles suman 0.25. la diferencia total de colocacion se limita a 0.90 puntos para que no valga mas que un peon. el mate sigue valiendo mas que cualquier otra cosa y las tablas valen cero. para mcts se convierte esta valoracion a una recompensa entre cero y uno.
+
+se han jugado 48 partidas con las mismas dos aperturas, ambos colores, 0.1 segundos por jugada y 100 medias jugadas. se compara cada jugador con material y con la heuristica propia. arbol-rival mantiene la seleccion del rival que ya hizo el grupo.
+
+| version | Voraz | AlfaBeta2 | mcts | total |
+|---|---:|---:|---:|---:|
+| arbol-rival | 38% ±48 | 0% ±0 | 0% ±0 | 12% ±18 |
+| arbol-heuristica | 25% ±50 | 0% ±0 | 25% ±29 | 17% ±19 |
+| ab2 | 100% ±0 | 25% ±50 | 100% ±0 | 75% ±26 |
+| ab2-heuristica | 100% ±0 | 100% ±0 | 100% ±0 | 100% ±0 |
+
+en mcts la diferencia es pequeña y los margenes se solapan. en alfa-beta a profundidad 2 el resultado pasa del 75% al 100%, con cuatro victorias contra AlfaBeta2 en vez de una. es un buen resultado en esta tanda, pero son solo doce partidas por version. el 100% y su margen calculado de cero no garantizan que vaya a ganar siempre.
+
+la heuristica tarda mas. en las ocho posiciones de apertura, evaluar solo material tarda unos 13.68 microsegundos por posicion y la propia unos 41.22. una decision de alfa-beta a profundidad 2 pasa de 0.0179 a 0.0516 segundos de media. por eso tambien se prueba con el reloj, donde buscar menos profundidad puede cambiar el resultado.
+
+### prueba para el concurso
+
+se ha añadido MinimaxConReloj en otro archivo, sin cambiar el MinimaxIterativo de los compañeros. comprueba el tiempo dentro de la busqueda y devuelve lo elegido en la ultima profundidad que termino entera. si se corta una llamada, deshace su jugada antes de salir.
+
+esta version usa el 55% del tiempo recibido. con un segundo por turno serian unos 55 segundos en cien turnos, dejando margen dentro de los 60 del concurso. se compara exactamente la misma clase con material y con nuestra heuristica.
+
+se han jugado 32 partidas con dos aperturas y ambos colores, un segundo por jugada, 60 segundos de reloj por jugador y 200 medias jugadas. el modo estricto del entorno oficial comprueba jugadas ilegales, excepciones y tiempo.
+
+| version | AlfaBeta2 | mcts-rival | total |
+|---|---:|---:|---:|
+| mcts-rival | 0% ±0 | 12% ±25 | 6% ±12 |
+| arbol-heuristica | 0% ±0 | 12% ±25 | 6% ±12 |
+| ab-reloj | 62% ±48 | 88% ±25 | 75% ±27 |
+| ab-heuristica | 88% ±25 | 100% ±0 | 94% ±12 |
+
+alfa-beta con nuestra heuristica es el candidato que mejor ha salido: siete victorias y unas tablas, un 94% de puntos. la misma clase con solo material obtiene un 75%. recomendamos probar el candidato con heuristica para el concurso, pero son ocho partidas por version y los margenes de ambos alfa-beta se solapan: no queda demostrada una ventaja general entre ellos.
+
+el mcts con arbol y heuristica obtiene un 6%, igual que el mcts-rival anterior en esta tanda. ha reutilizado visitas en 350 de 377 turnos, asi que el arbol funciona, pero eso no basta para jugar mejor. alfa-beta con heuristica ha gastado unos 0.509 segundos por decision. en las 116 partidas de las tres tandas no ha habido excepciones, jugadas ilegales ni derrotas por tiempo.
+
+para respetar la version que eligieron los compañeros, jugador() en __init__.py no se ha cambiado. sigue creando MCTSRival. el candidato nuevo se crea en candidato.py. en NUEVOS_RETOS.md esta el cambio de dos lineas para seleccionarlo si el grupo decide usarlo.
+
+### comprobaciones nuevas
+
+las 15 pruebas de comprobar_retos.py pasan. revisan las visitas y los valores conservados, la separacion entre partidas y entre objetos, la respuesta no explorada, la falta de historial y la parada en la nueva raiz. tambien comprueban la heuristica con ambos colores, mates y tablas, los peones avanzados y que las busquedas no dejen cambiado el tablero.
+
+se han probado tiempos de cero, 0.01 y 0.05 segundos. las versiones nuevas devuelven jugadas legales dentro del margen de las pruebas. hay una traza de doce turnos con 1200 iteraciones por decision: tras la primera jugada se recuperan visitas en nueve de los once turnos restantes. cuando solo hay una jugada legal, se devuelve directamente.
+
+los resultados completos y los motivos de final de cada partida estan en resultados_revision. las tablas nuevas usan dos errores tipicos, como el comparador de la guia. son muestras pequeñas y sirven para orientar la eleccion, no para asegurar un resultado en el concurso.
+
+### ayuda de ia
+
+se ha pedido a la ia que revise lo que ya estaba hecho, añada los dos retos en archivos nuevos y los compare con las versiones anteriores. tambien ha preparado las comprobaciones, revisado el reloj del concurso y escrito esta parte de las notas. los retos y las notas anteriores del grupo se han conservado.
+
+las peticiones reales de esta parte estan en prompts_nuevos.md en el proyecto y al final de las notas en el zip de entrega. no se han inventado conversaciones ni resultados para el diario.
