@@ -164,7 +164,7 @@ la heuristica tarda mas. en las ocho posiciones de apertura, evaluar solo materi
 
 ### prueba para el concurso
 
-se ha añadido MinimaxConReloj en otro archivo, sin cambiar el MinimaxIterativo de los compañeros. comprueba el tiempo dentro de la busqueda y devuelve lo elegido en la ultima profundidad que termino entera. si se corta una llamada, deshace su jugada antes de salir.
+se ha añadido MinimaxConReloj en otro archivo, sin cambiar el MinimaxIterativo. comprueba el tiempo dentro de la busqueda y devuelve lo elegido en la ultima profundidad que termino entera. si se corta una llamada, deshace su jugada antes de salir.
 
 esta version usa el 55% del tiempo recibido. con un segundo por turno serian unos 55 segundos en cien turnos, dejando margen dentro de los 60 del concurso. se compara exactamente la misma clase con material y con nuestra heuristica.
 
@@ -179,7 +179,7 @@ se han jugado 32 partidas con dos aperturas y ambos colores, un segundo por juga
 
 alfa-beta con nuestra heuristica es el candidato que mejor ha salido: siete victorias y unas tablas, un 94% de puntos. la misma clase con solo material obtiene un 75%.
 
-el mcts con arbol y heuristica obtiene un 6%, igual que el mcts-rival anterior en esta tanda.
+el mcts con arbol y heuristica obtiene un 6%, igual que el mcts-rival.
 
 ## 4. Jugador final
 
