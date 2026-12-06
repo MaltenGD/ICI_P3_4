@@ -1,0 +1,48 @@
+Practica6  ·  Ingeniería de Comportamientos Inteligentes
+
+El proyecto de partida de la práctica 6: una Ms. Pac-Man que razona con
+casos (jCOLIBRI), la de base que vais a mejorar, con lo necesario para
+llenar su base de casos y para medir si una versión es mejor que otra.
+El zip trae también el simulador, MsPacManEngine, al lado: se importan
+los dos a la vez.
+
+  1. Descomprime el zip en una carpeta estable, fuera del workspace.
+  2. Eclipse > File > Import > General > Existing Projects into Workspace.
+     Select root directory: la carpeta del zip. Marca MsPacManEngine y
+     Practica6, y "Copy projects into workspace". Finish.
+     (Si ya tenías MsPacManEngine de otra práctica, sale en gris: importa
+     sólo Practica6.)
+  3. Clic derecho en MsPacManEngine > Maven > Update Project (Alt+F5),
+     con "Force Update" marcado. Necesita Internet y la primera vez tarda:
+     ahí se descarga jCOLIBRI.
+  4. Ejecuta, como Java Application:
+       Entrenar     20 partidas contra cada fantasma de referencia, sin
+                    pantalla, aprendiendo: llena la base de casos
+       VerPartida   una partida en pantalla (también aprende)
+       Comparar     la v0 (sin casos, al azar) contra la v1 (con vuestra
+                    base), contra los cinco fantasmas de referencia
+       Curva        la curva de aprendizaje: 50 partidas seguidas contra un
+                    rival, empezando sin casos, y por partida los puntos,
+                    los casos, los ms por decisión y los tics, en
+                    curva-<rival>.csv para dibujarla con una hoja de cálculo.
+                    Argumentos: rival (Aggressive), partidas (50) y
+                    carpeta (curva). Borra la base de esa carpeta al empezar.
+
+Qué hay dentro:
+  src/es/ucm/fdi/ici/c2627/practica6/grupoYY/   la Ms. Pac-Man con casos:
+                                                cambiad YY por vuestra letra,
+                                                también en TEAM y en
+                                                mspacman/plaintextconfig.xml
+  src/Entrenar.java                             para llenar la base de casos
+  src/Curva.java                                la curva de aprendizaje
+  src/Comparar.java, Metrica.java               el banco de versiones
+  src/Rivales.java                              los rivales de referencia
+  lib/rival-basico/intermedio/avanzado.jar      los rivales de la práctica 1
+
+La base de casos son ficheros de texto, uno por rival, en
+cbrdata/grupoYY/mspacman/ (la carpeta se crea sola). Una línea es un caso:
+id, la descripción, la acción y el resultado. Para empezar de cero, se
+borran. Se leen y se escriben desde la carpeta del proyecto, que es desde
+donde lanza Eclipse.
+
+Todo está explicado en la wiki, Guías > Práctica 6.
