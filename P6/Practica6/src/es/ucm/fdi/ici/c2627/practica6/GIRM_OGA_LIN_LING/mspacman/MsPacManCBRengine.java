@@ -1,3 +1,4 @@
+
 package es.ucm.fdi.ici.c2627.practica6.GIRM_OGA_LIN_LING.mspacman;
 
 import java.io.File;
@@ -22,13 +23,13 @@ import es.ucm.fdi.ici.c2627.practica6.GIRM_OGA_LIN_LING.CBRengine.CustomPlainTex
 import pacman.game.Constants.MOVE;
 import pacman.game.Game;
 
-/** El ciclo CBR de Ms. Pac-Man: recuperar, reutilizar, y revisar y retener (en MsPacManStorageManager). */
 public class MsPacManCBRengine implements StandardCBRApplication {
 
-    public final static String TEAM = "GIRM_OGA_LIN_LING";  // cambiad YY por vuestra letra, aquí y en plaintextconfig.xml
+    public final static String TEAM = "GIRM_OGA_LIN_LING";
 
-    // El .xml se busca en el classpath (Eclipse lo copia a bin/); los .csv, en el disco, desde la carpeta del proyecto
-    final static String CONNECTOR_FILE_PATH = "es/ucm/fdi/ici/c2627/practica6/" + TEAM + "/mspacman/plaintextconfig.xml";
+    final static String CONNECTOR_FILE_PATH =
+            "es/ucm/fdi/ici/c2627/practica6/"
+            + TEAM + "/mspacman/plaintextconfig.xml";
 
     private final MsPacManStorageManager storageManager;
     private final String caseBasePath;
@@ -37,15 +38,23 @@ public class MsPacManCBRengine implements StandardCBRApplication {
 
     private String opponent;
     private Game game;
-    private MOVE action;
+    private Accion action;
 
     CustomPlainTextConnector connector;
     CachedLinearCaseBase caseBase;
     NNConfig simConfig;
 
-    public MsPacManCBRengine(MsPacManStorageManager storageManager, String baseDeCasos, boolean aprender, boolean usarPlanB) {
+    public MsPacManCBRengine(
+            MsPacManStorageManager storageManager,
+            String baseDeCasos,
+            boolean aprender,
+            boolean usarPlanB) {
+
         this.storageManager = storageManager;
-        this.caseBasePath = "cbrdata" + File.separator + TEAM + File.separator + baseDeCasos + File.separator;
+        this.caseBasePath = "cbrdata" + File.separator
+                + TEAM + File.separator
+                + baseDeCasos + File.separator;
+
         this.aprender = aprender;
         this.usarPlanB = usarPlanB;
     }
@@ -54,32 +63,44 @@ public class MsPacManCBRengine implements StandardCBRApplication {
         this.opponent = opponent;
     }
 
-    /** La partida de ahora, por si vuestro plan B necesita mirarla. */
     public void setGame(Game game) {
         this.game = game;
     }
 
     @Override
     public void configure() throws ExecutionException {
+
         connector = new CustomPlainTextConnector();
         caseBase = new CachedLinearCaseBase();
 
         connector.initFromXMLfile(FileIO.findFile(CONNECTOR_FILE_PATH));
 
-        // Un .csv por rival, con el nombre de su clase: lo que se aprende contra uno no se mezcla con otro.
-        // La ruta del .xml no se usa.
         connector.setCaseBaseFile(caseBasePath, opponent + ".csv");
 
         storageManager.setCaseBase(caseBase);
 
-        // Similitud: la media ponderada de una similitud por atributo (todas pesan 1)
         simConfig = new NNConfig();
         simConfig.setDescriptionSimFunction(new Average());
-        simConfig.addMapping(new Attribute("score", MsPacManDescription.class), new Interval(15000));
-        simConfig.addMapping(new Attribute("time", MsPacManDescription.class), new Interval(4000));
-        simConfig.addMapping(new Attribute("nearestPPill", MsPacManDescription.class), new Interval(650));
-        simConfig.addMapping(new Attribute("nearestGhost", MsPacManDescription.class), new Interval(650));
-        simConfig.addMapping(new Attribute("edibleGhost", MsPacManDescription.class), new Equal());
+
+        simConfig.addMapping(
+                new Attribute("score", MsPacManDescription.class),
+                new Interval(15000));
+
+        simConfig.addMapping(
+                new Attribute("time", MsPacManDescription.class),
+                new Interval(4000));
+
+        simConfig.addMapping(
+                new Attribute("nearestPPill", MsPacManDescription.class),
+                new Interval(650));
+
+        simConfig.addMapping(
+                new Attribute("nearestGhost", MsPacManDescription.class),
+                new Interval(650));
+
+        simConfig.addMapping(
+                new Attribute("edibleGhost", MsPacManDescription.class),
+                new Equal());
     }
 
     @Override
@@ -90,89 +111,111 @@ public class MsPacManCBRengine implements StandardCBRApplication {
 
     @Override
     public void cycle(CBRQuery query) throws ExecutionException {
+
         if (caseBase.getCases().isEmpty()) {
-            action = planB(null);          // base vacía: ningún caso sirve
+            action = planB(null);
         } else {
-            // Recuperar: la similitud de la consulta con todos los casos
-            Collection<RetrievalResult> eval = NNScoringMethod.evaluateSimilarity(caseBase.getCases(), query, simConfig);
-            // Reutilizar
+            Collection<RetrievalResult> eval =
+                    NNScoringMethod.evaluateSimilarity(
+                            caseBase.getCases(), query, simConfig);
+
             action = reuse(eval);
         }
 
-        // Revisar y retener: el caso se guarda ahora y se puntúa unos cruces después
-        if (aprender)
+        if (aprender) {
             storageManager.reviseAndRetain(createNewCase(query));
+        }
     }
 
-    private MOVE reuse(Collection<RetrievalResult> eval) {
-        // Sólo el más parecido (1-NN). Con k vecinos y votación se decide mejor.
-        RetrievalResult first = SelectCases.selectTopKRR(eval, 1).iterator().next();
+    private Accion reuse(Collection<RetrievalResult> eval) {
+
+        RetrievalResult first =
+                SelectCases.selectTopKRR(eval, 1)
+                        .iterator().next();
+
         CBRCase mostSimilarCase = first.get_case();
         double similarity = first.getEval();
 
-        MsPacManResult result = (MsPacManResult) mostSimilarCase.getResult();
-        MsPacManSolution solution = (MsPacManSolution) mostSimilarCase.getSolution();
+        MsPacManResult result =
+                (MsPacManResult) mostSimilarCase.getResult();
 
-        // Se copia la acción del caso más parecido...
-        MOVE action = solution.getAction();
+        MsPacManSolution solution =
+                (MsPacManSolution) mostSimilarCase.getSolution();
 
-        // ...salvo que no se parezca lo bastante o le fuera mal: entonces el plan B.
-        if (similarity < 0.7 || result.getScore() < 100)
-            action = planB(action);
-        return action;
+        Accion accionRecuperada = solution.getAction();
+
+        // Si el caso no es suficientemente parecido
+        // o su resultado fue malo, se utiliza el plan B.
+        if (similarity < 0.7 || result.getScore() < 100) {
+            return planB(accionRecuperada);
+        }
+
+        return accionRecuperada;
     }
 
-    /**
-     * Lo que se hace cuando ningún caso sirve: la base está vacía, nada se parece lo bastante
-     * o lo parecido salió mal. Aquí puede ir vuestro plan B (unas reglas, por ejemplo, mirando game).
-     * En el concurso está apagado (usarPlanB = false) y se juega al azar, para que los puntos midan
-     * lo que ha aprendido la base. Al azar, además, la base prueba acciones que todavía no conoce.
-     */
-    private MOVE planB(MOVE evitar) {
-        if (!usarPlanB)
+    private Accion planB(Accion evitar) {
+
+        if (!usarPlanB) {
             return alAzar(evitar);
-        return alAzar(evitar);         // la plantilla no tiene plan B: también al azar
+        }
+
+        // Todavía no implementamos reglas adicionales.
+        return alAzar(evitar);
     }
 
-    /** Una de las cuatro direcciones, al azar, que no sea la que se quiere evitar. */
-    private MOVE alAzar(MOVE evitar) {
-        int index = (int) Math.floor(Math.random() * 4);   // UP, RIGHT, DOWN, LEFT: las cuatro primeras
-        if (MOVE.values()[index] == evitar)
-            index = (index + 1) % 4;
-        return MOVE.values()[index];
+    private Accion alAzar(Accion evitar) {
+
+        Accion[] acciones = Accion.values();
+
+        int index = (int) (Math.random() * acciones.length);
+
+        if (acciones[index] == evitar) {
+            index = (index + 1) % acciones.length;
+        }
+
+        return acciones[index];
     }
 
-    /** Un caso nuevo: la consulta como descripción, la acción elegida como solución y el resultado aún vacío. */
     private CBRCase createNewCase(CBRQuery query) {
+
         CBRCase newCase = new CBRCase();
-        MsPacManDescription newDescription = (MsPacManDescription) query.getDescription();
+
+        MsPacManDescription newDescription =
+                (MsPacManDescription) query.getDescription();
+
         MsPacManResult newResult = new MsPacManResult();
         MsPacManSolution newSolution = new MsPacManSolution();
-        // los casos que esperan en el búfer ya tienen su id, aunque aún no estén en la base
-        int newId = caseBase.getNextId() + storageManager.getPendingCases();
+
+        int newId =
+                caseBase.getNextId() + storageManager.getPendingCases();
+
         newDescription.setId(newId);
         newResult.setId(newId);
         newSolution.setId(newId);
+
         newSolution.setAction(action);
+
         newCase.setDescription(newDescription);
         newCase.setResult(newResult);
         newCase.setSolution(newSolution);
+
         return newCase;
     }
 
     public MOVE getSolution() {
-        return action;
+        return action.mover(game);
     }
 
-    /** Los casos en memoria: los leídos del .csv más los aprendidos en esta partida. */
     public int getCaseBaseSize() {
         return caseBase.getCases().size();
     }
 
     @Override
     public void postCycle() throws ExecutionException {
+
         if (!aprender)
-            return;                    // nada que escribir
+            return;
+
         storageManager.close();
         caseBase.close();
     }
