@@ -5,7 +5,7 @@
 
 **Rivales:** Random, Aggressive, Basico, Intermedio, Avanzado (300 partidas por versión y rival en `Comparar`, 50 partidas en `Curva`)
 
-**Versión actual candidata:** `v4` (`k = 3`, castigo por muerte `500`, sin `score`/`time` en similitud), base `cbrdata/GIRM_OGA_LIN_LING/mspacman/`
+**Versión actual candidata:** `v4 corregida` (`k = 3`, castigo por muerte `500`, sin `score`/`time` en similitud), base guardada `cbrdata/GIRM_OGA_LIN_LING/mspacman/`
 
 ### Misiones completadas hasta ahora
 - [Una versión que funciona (v1)](#sesión-1-lunes-07-de-diciembre--una-versión-que-funciona-v1) (+1 Verde)
@@ -148,22 +148,29 @@ Copiar solo el vecino más cercano (`k = 1`) hacía al agente sensible al ruido 
 
 - Si una acción carece de objetivo y Ms. Pac-Man acaba ejecutando `COMER`, se guarda `COMER` en el caso. Al terminar la partida se descartan los casos con la ventana de revisión incompleta, porque `postCompute()` no recibe el estado final.
 - Se compiló con Java 17 y se probaron 50 partidas de entrenamiento y 20 de evaluación por rival, con el plan B apagado y bases temporales. Se verificaron 11.960 casos nuevos, 999 con penalización por pérdida de vida, y que la evaluación mantuvo intactos los cinco CSV congelados.
-- Los CSV y las curvas del repositorio corresponden a la v4 anterior a estas correcciones. La comprobación de esta sesión valida el registro de los casos y la persistencia.
+- Las bases de versiones guardadas en `mspacman/` corresponden al entrenamiento anterior a estas correcciones. La comprobación de esta sesión valida el registro de los casos y la persistencia.
 - Se usó ChatGPT para auditar, corregir y verificar ambos fallos. La indicación para esta revisión fue «podemos adentrarnos en corregir los fallos pero aun no nos adentremos en ninguna practica».
 
 ---
 
 ## 2. Diseño del sistema CBR (Estado actual: v4 corregida)
 
-- **El caso (Descripción):** `nearestPPill` (distancia en pasos hasta la Power Pill activa más cercana, `Integer`, rango `[0, 650]`), `nearestGhost` (distancia hasta el fantasma fuera de cárcel más cercano, `Integer`, rango `[0, 650]`), `edibleGhost` (si ese fantasma es comestible, `Boolean`). En el CSV también se guardan `score` y `time` por compatibilidad, pero **no** participan en la similitud para evitar distinguir situaciones tácticamente idénticas según el minuto de partida.
+- **El caso (descripción):** `nearestPPill` (distancia en pasos a la Power Pill activa más cercana, `Integer`, rango observado `[0, 221]`, con `650` como valor centinela si no queda ninguna); `nearestGhost` (distancia en pasos al fantasma activo más cercano, `Integer`, rango observado `[0, 221]`, con `650` como centinela si todos están en la cárcel); `edibleGhost` (`Boolean`, indica si ese fantasma más cercano es comestible, y `false` cuando ninguno está activo). El CSV conserva `score` y `time` en la descripción por compatibilidad, aunque no intervienen en la similitud.
 - **Solución:** Enum `Accion` (`COMER`, `HUIR`, `PERSEGUIR`, `IR_A_PPILL`), porque guardar acciones semánticas en lugar de `MOVE` permite reutilizar experiencias entre cruces distintos del laberinto. El caso guarda la acción ejecutada tras adaptarla a los objetivos disponibles.
 - **Resultado:** Puntos ganados tras `TIME_WINDOW = 3` cruces menos un castigo de `500` si Ms. Pac-Man pierde alguna vida en esa ventana, ya que sin penalización las jugadas que conducen a la muerte pueden puntuar positivo.
 - **Base de casos:** Una base CSV por rival en `cbrdata/GIRM_OGA_LIN_LING/<carpeta>/`, consultada únicamente en los cruces (`isJunction`) para no llenar la base de pasillos triviales.
-- **Recuperar:** Similitud global `Average` sobre 3 atributos con `Interval(650)` para distancias y `Equal()` para `edibleGhost`; `k = 3` vecinos (`SelectCases.selectTopKRR`) y umbral mínimo `0,7` para filtrar casos lejanos.
+- **Recuperar:** Similitud global `Average` sobre tres atributos con peso `1` cada uno (promedio aritmético). Se usa `Interval(650)` para ambas distancias y `Equal()` para `edibleGhost`. Se recuperan los `k = 3` primeros vecinos ordenados por similitud. Solo se vota con vecinos cuya similitud es al menos `0,7`.
 - **Reutilizar:** Media ponderada por similitud del resultado de cada `Accion` presente en los `k = 3` vecinos (`sum(sim * score) / sum(sim)`). Si ningún vecino supera `0,7` o la mejor media es `< 100`, se delega en `planB` (azar en concurso).
 - **Retener:** Se almacenan los casos al completar la ventana de revisión (`StoreCasesMethod`). Las ventanas que siguen abiertas al terminar la partida se descartan para evitar resultados parciales.
 
+## Sesión 6 (Miércoles 09 de diciembre) · Cierre de los obligatorios
+
+- **Comparar:** compilación limpia de los fuentes con Java 17 y 300 partidas por versión y rival, semillas 1–300. La v4 corregida obtuvo `2828 ± 37` puntos de media frente a `2719 ± 36` de v3 (`+110`, `2·ET_D = 103`), una mejora según el criterio de Comparar. También mejoró significativamente en fantasmas comidos (`2,82 ± 0,05` frente a `2,52 ± 0,05`). La media de turnos por vida no se distinguió del ruido.
+- **Curvas:** 50 partidas desde una base vacía por rival, plan B apagado. Contra Aggressive, las diez primeras promediaron `2393 ± 432` puntos y las diez últimas `3865 ± 666` (`+1472`, `2·ET_D = 1588`, ruido); la base terminó con 2443 casos y la última partida tardó `0,888 ms/decisión`. Contra Basico, `2097 ± 213` y `2045 ± 166` (`−52`, `2·ET_D = 539`, ruido); 2180 casos y `0,809 ms/decisión`. Contra Avanzado, `1455 ± 195` y `2235 ± 290` (`+780`, `2·ET_D = 698`, mejora); 1849 casos y `0,775 ms/decisión`. Las tres curvas quedan muy por debajo del límite de 40 ms por decisión.
+- Se adjuntan los CSV `curva-Aggressive.csv`, `curva-Basico.csv` y `curva-Avanzado.csv`, y sus gráficas PNG correspondientes. Las bases creadas durante estas curvas están en `cbrdata/GIRM_OGA_LIN_LING/v4_corregida/`.
+- Se usó ChatGPT para ejecutar la comprobación de Comparar y Curva y generar las gráficas a partir de sus CSV.
+
 ## 3. Otras misiones pendientes (Compañeros)
-- *(Espacio reservado para las siguientes misiones del equipo: p. ej. olvidar casos, nuevo atributo, otras acciones, etc., y las gráficas de las curvas finales).*
+- *(Espacio reservado para las misiones opcionales que el equipo decida abordar a continuación).*
 
 
