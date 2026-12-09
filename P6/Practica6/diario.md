@@ -1,7 +1,17 @@
-# Notas · Práctica 6 (Juegos por turnos) · Grupo GIRM_OGA_LIN_LING
+# Diario · Práctica 6 (CBR en Ms. Pac-Man) · Grupo GIRM_OGA_LIN_LING
 
 **Integrantes:** Guillermo Isaac Ramos Medina, Óliver García Aguado, Lin Ling, Liling Chen  
-**Grupo:** GIRM_OGA_LIN_LING  
+**Grupo:** GIRM_OGA_LIN_LING
+
+**Rivales:** Random, Aggressive, Basico, Intermedio, Avanzado (300 partidas por versión y rival en `Comparar`, 50 partidas en `Curva`)
+
+**Versión actual candidata:** `v4` (`k = 3`, castigo por muerte `500`, sin `score`/`time` en similitud), base `cbrdata/GIRM_OGA_LIN_LING/mspacman/`
+
+### Misiones completadas hasta ahora
+- [Una versión que funciona (v1)](#sesión-1-lunes-07-de-diciembre--una-versión-que-funciona-v1) (+1 Verde)
+- [Quitar lo que no sirve (v2)](#sesión-2-martes-08-de-diciembre--quitar-lo-que-no-sirve-v2) (+1 Azul)
+- [Que morir cuente (v3)](#sesión-3-martes-08-de-diciembre--que-morir-cuente-v3) (+1 Azul)
+- [Votar entre varios vecinos y Cuántos vecinos (v4)](#sesión-4-martes-08-de-diciembre--votar-entre-varios-vecinos-y-cuántos-vecinos-v4) (+1,5 Violeta + 1 Azul)
 
 ---
 ## 0. La versión importada
@@ -89,8 +99,71 @@ Manten la compatibilidad con jCOLIBRI y el controlador de MsPac-Man, que debe se
 Se revisó la propuesta de implementar acciones semánticas. Se adaptaron las clases Java de la plantilla. Se analizaron los resultados de Comparar y Curva. Se plantearon posibles mejoras para las siguientes versiones.
 La implementación y comprobación de su funcionamiento se harán sobre el proyecto.
 
-## 2. 
+## Sesión 2 (Martes 08 de diciembre) · Quitar lo que no sirve (v2)
 
-## 3. Retos
+### Qué cambia y por qué
+En `v1` seguían activos `score` (`Interval(15000)`) y `time` (`Interval(4000)`) en la similitud de `MsPacManCBRengine.configure()`. Eso hacía que dos cruces idénticos al principio y al final de la partida parecieran distintos sin aportar criterio táctico. Se eliminaron ambos mapeos de `simConfig` (sin tocar el CSV ni `MsPacManDescription`) y se corrigió `plaintextconfig.xml` y `setName`/`setTeam` al código del grupo `GIRM_OGA_LIN_LING`.
+
+### Comparar (300 partidas por rival, v2 frente a v1)
+- **Puntos:** `v1` `2585 ± 34` → `v2` `2629 ± 36` (**+44**, `2·ET_D = 99`, ruido en media global; mejora significativa frente a `Random` `+506` y `Avanzado` `+124`, empeora en `Aggressive` `-419`).
+- **Turnos por vida:** `373 ± 6` → `389 ± 7` (`+16`, ruido). **Fantasmas comidos:** `2,29 ± 0,05` → `2,38 ± 0,05` (`+0,09`, ruido).
+
+---
+
+## Sesión 3 (Martes 08 de diciembre) · Que morir cuente (v3)
+
+### Qué cambia y por qué
+En `v2`, `reviseCase()` solo medía puntos ganados durante `TIME_WINDOW = 3` cruces, por lo que morir justo después de comer pastillas podía guardarse con puntuación positiva. En `MsPacManStorageManager` guardamos las vidas restantes en una cola paralela al búfer y restamos una penalización si `vidasActuales < vidasIniciales` al cerrar la ventana. Probamos dos valores: `-500` (`v3-500`) y `-1000` (`v3-1000`).
+
+### Comparar (300 partidas por rival)
+- **`v3-500` frente a `v2` (puntos):** `2629 ± 36` → **`2715 ± 35`** (`+86`, `2·ET_D = 100`; mejora significativa contra `Aggressive` `+482` y `Basico` `+318`). En **fantasmas comidos** sube significativamente de `2,38 ± 0,05` a **`2,56 ± 0,05`** (`+0,18 ± 0,15`).
+- **`v3-1000` frente a `v3-500` (puntos):** `2715 ± 35` → **`2544 ± 32`** (`-172 ± 94`, empeora claramente). Un castigo de `1000` es demasiado severo y hace que demasiados casos queden por debajo de 100 puntos, cayendo al azar. Se mantiene **`500`**.
+
+---
+
+## Sesión 4 (Martes 08 de diciembre) · Votar entre varios vecinos y Cuántos vecinos (v4)
+
+### Qué cambia y por qué
+Copiar solo el vecino más cercano (`k = 1`) hacía al agente sensible al ruido de partidas concretas. Se modificó `MsPacManCBRengine.reuse()` para recuperar `k` vecinos con `SelectCases.selectTopKRR(eval, k)` y elegir la `Accion` con mayor media de resultado ponderada por similitud (`sum(sim * score) / sum(sim)` entre vecinos con `sim >= 0,7`), recurriendo a `planB` si ningún vecino supera `0,7` o la mejor media es `< 100`. Se midieron tres valores: `k = 3`, `k = 5` y `k = 10`.
+
+### Comparar (300 partidas por rival)
+- **`v4-k3` frente a `v3-500` (puntos):** `2705 ± 36` → **`2960 ± 38`** (**`+255 ± 105`, mejora significativa**; sube en `Random` `3693 → 4177`, `Aggressive` `3441 → 3810` y `Avanzado` `1825 → 2015`). Sube también en **turnos por vida** (`379 → 409`, `+30 ± 19`) y en **fantasmas comidos** (`2,52 → 2,94`, `+0,42 ± 0,15`).
+- **`v4-k5` frente a `v4-k3` (puntos):** `2960 ± 38` → `2727 ± 33` (`-233 ± 101`, empeora).
+- **`v4-k10` frente a `v4-k5` (puntos):** `2727 ± 33` → `2850 ± 38` (`+123 ± 100`, mejor que `k=5` pero por debajo de `k=3`).
+- Se elige **`k = 3`** porque agrupa suficientes vecinos para filtrar el ruido sin mezclar situaciones lejanas.
+
+### Curvas de aprendizaje de `v4` (`Curva`, 50 partidas por rival, plan B apagado)
+- **Aggressive (`curva-Aggressive.csv`):** 10 primeras `2988 ± 405` → 10 últimas `3271 ± 352` (`+283`, 2368 casos, `0,860 ms/decisión`).
+- **Basico (`curva-Basico.csv`):** 10 primeras `2007 ± 275` → 10 últimas `2116 ± 214` (`+109`, 2375 casos, `0,897 ms/decisión`).
+- **Avanzado (`curva-Avanzado.csv`):** 10 primeras `2076 ± 130` → 10 últimas `1941 ± 142` (`-135`, 2059 casos, `0,844 ms/decisión`).
+- Todas quedan muy por debajo del límite de `40 ms` por decisión.
+
+### Uso de IA (Sesiones 2 a 4)
+- **Prompt:** *"Añade soporte en MsPacManCBRengine y MsPacManStorageManager para poder activar/desactivar score y time en simConfig, restar un castigo configurable en reviseCase si Ms. Pac-Man pierde una vida en la ventana, y votar entre los k vecinos más parecidos de SelectCases.selectTopKRR ponderando su resultado por la similitud, manteniendo compatibilidad con el CSV y el constructor oficial de MsPacMan."*
+- **Cambios propios:** Se mantuvo el CSV original intacto guardando las vidas en una cola paralela en memoria, se probaron dos castigos (`500` y `1000`) y tres valores de `k` (`3`, `5`, `10`), dejando `v4` (`k = 3`, castigo `500`, sin `score`/`time`) como configuración por defecto.
+
+---
+
+## Sesión 5 (Miércoles 09 de diciembre) · Correcciones de v4
+
+- Si una acción carece de objetivo y Ms. Pac-Man acaba ejecutando `COMER`, se guarda `COMER` en el caso. Al terminar la partida se descartan los casos con la ventana de revisión incompleta, porque `postCompute()` no recibe el estado final.
+- Se compiló con Java 17 y se probaron 50 partidas de entrenamiento y 20 de evaluación por rival, con el plan B apagado y bases temporales. Se verificaron 11.960 casos nuevos, 999 con penalización por pérdida de vida, y que la evaluación mantuvo intactos los cinco CSV congelados.
+- Los CSV y las curvas del repositorio corresponden a la v4 anterior a estas correcciones. La comprobación de esta sesión valida el registro de los casos y la persistencia.
+- Se usó ChatGPT para auditar, corregir y verificar ambos fallos. La indicación para esta revisión fue «podemos adentrarnos en corregir los fallos pero aun no nos adentremos en ninguna practica».
+
+---
+
+## 2. Diseño del sistema CBR (Estado actual: v4 corregida)
+
+- **El caso (Descripción):** `nearestPPill` (distancia en pasos hasta la Power Pill activa más cercana, `Integer`, rango `[0, 650]`), `nearestGhost` (distancia hasta el fantasma fuera de cárcel más cercano, `Integer`, rango `[0, 650]`), `edibleGhost` (si ese fantasma es comestible, `Boolean`). En el CSV también se guardan `score` y `time` por compatibilidad, pero **no** participan en la similitud para evitar distinguir situaciones tácticamente idénticas según el minuto de partida.
+- **Solución:** Enum `Accion` (`COMER`, `HUIR`, `PERSEGUIR`, `IR_A_PPILL`), porque guardar acciones semánticas en lugar de `MOVE` permite reutilizar experiencias entre cruces distintos del laberinto. El caso guarda la acción ejecutada tras adaptarla a los objetivos disponibles.
+- **Resultado:** Puntos ganados tras `TIME_WINDOW = 3` cruces menos un castigo de `500` si Ms. Pac-Man pierde alguna vida en esa ventana, ya que sin penalización las jugadas que conducen a la muerte pueden puntuar positivo.
+- **Base de casos:** Una base CSV por rival en `cbrdata/GIRM_OGA_LIN_LING/<carpeta>/`, consultada únicamente en los cruces (`isJunction`) para no llenar la base de pasillos triviales.
+- **Recuperar:** Similitud global `Average` sobre 3 atributos con `Interval(650)` para distancias y `Equal()` para `edibleGhost`; `k = 3` vecinos (`SelectCases.selectTopKRR`) y umbral mínimo `0,7` para filtrar casos lejanos.
+- **Reutilizar:** Media ponderada por similitud del resultado de cada `Accion` presente en los `k = 3` vecinos (`sum(sim * score) / sum(sim)`). Si ningún vecino supera `0,7` o la mejor media es `< 100`, se delega en `planB` (azar en concurso).
+- **Retener:** Se almacenan los casos al completar la ventana de revisión (`StoreCasesMethod`). Las ventanas que siguen abiertas al terminar la partida se descartan para evitar resultados parciales.
+
+## 3. Otras misiones pendientes (Compañeros)
+- *(Espacio reservado para las siguientes misiones del equipo: p. ej. olvidar casos, nuevo atributo, otras acciones, etc., y las gráficas de las curvas finales).*
 
 

@@ -1,7 +1,7 @@
 <TextFileConfiguration>
 	<FilePath>not used</FilePath>
 	<Delimiters>,</Delimiters>
-	<DescriptionClassName>es.ucm.fdi.ici.c2627.practica6.grupoYY.mspacman.MsPacManDescription</DescriptionClassName>
+	<DescriptionClassName>es.ucm.fdi.ici.c2627.practica6.GIRM_OGA_LIN_LING.mspacman.MsPacManDescription</DescriptionClassName>
 	<DescriptionMappings>
 		<Map>score</Map>
 		<Map>time</Map>
@@ -9,11 +9,11 @@
 		<Map>nearestGhost</Map>
 		<Map>edibleGhost</Map>
 	</DescriptionMappings>
-	<SolutionClassName>es.ucm.fdi.ici.c2627.practica6.grupoYY.mspacman.MsPacManSolution</SolutionClassName>
+	<SolutionClassName>es.ucm.fdi.ici.c2627.practica6.GIRM_OGA_LIN_LING.mspacman.MsPacManSolution</SolutionClassName>
 	<SolutionMappings>
 		<Map>action</Map>
 	</SolutionMappings>
-	<ResultClassName>es.ucm.fdi.ici.c2627.practica6.grupoYY.mspacman.MsPacManResult</ResultClassName>
+	<ResultClassName>es.ucm.fdi.ici.c2627.practica6.GIRM_OGA_LIN_LING.mspacman.MsPacManResult</ResultClassName>
 	<ResultMappings>
 		<Map>score</Map>
 	</ResultMappings>

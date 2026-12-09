@@ -16,12 +16,21 @@ public class MsPacManStorageManager {
 
     private final static int TIME_WINDOW = 3;
 
+    private final int castigoMuerte;
+
     Game game;
     CBRCaseBase caseBase;
     Vector<CBRCase> buffer;
+    Vector<Integer> bufferVidas;
 
     public MsPacManStorageManager() {
+        this(0);
+    }
+
+    public MsPacManStorageManager(int castigoMuerte) {
+        this.castigoMuerte = castigoMuerte;
         this.buffer = new Vector<CBRCase>();
+        this.bufferVidas = new Vector<Integer>();
     }
 
     public void setGame(Game game) {
@@ -34,39 +43,42 @@ public class MsPacManStorageManager {
 
     public void reviseAndRetain(CBRCase newCase) {
         buffer.add(newCase);
+        bufferVidas.add(game.getPacmanNumberOfLivesRemaining());
 
         if (buffer.size() < TIME_WINDOW)        // todavía es pronto para puntuar el más viejo
             return;
 
         CBRCase bCase = buffer.remove(0);
-        reviseCase(bCase);
+        int vidasIniciales = bufferVidas.remove(0);
+        reviseCase(bCase, vidasIniciales);
         retainCase(bCase);
     }
 
-    /** El resultado del caso: los puntos ganados desde que se decidió hasta ahora. */
-    private void reviseCase(CBRCase bCase) {
+    /** El resultado del caso: los puntos ganados desde que se decidió hasta ahora, restando castigo si murió. */
+    private void reviseCase(CBRCase bCase, int vidasIniciales) {
         MsPacManDescription description = (MsPacManDescription) bCase.getDescription();
         int oldScore = description.getScore();
         int currentScore = game.getScore();
         int resultValue = currentScore - oldScore;
 
+        if (castigoMuerte > 0 && game.getPacmanNumberOfLivesRemaining() < vidasIniciales) {
+            resultValue -= castigoMuerte;
+        }
+
         MsPacManResult result = (MsPacManResult) bCase.getResult();
         result.setScore(resultValue);
     }
 
-    /** Se guardan todos. Aquí es donde se decidiría no guardar los repetidos o los que no aportan. */
+    /** Se guardan los casos que han completado la ventana de revisión. */
     private void retainCase(CBRCase bCase) {
         // Va a la base en memoria; CachedLinearCaseBase lo escribe en el .csv al acabar la partida
         StoreCasesMethod.storeCase(caseBase, bCase);
     }
 
-    /** Al acabar la partida, los que quedan en el búfer se puntúan con lo que hayan llegado a ganar. */
+    /** postCompute no recibe el estado final, así que se descartan las ventanas incompletas. */
     public void close() {
-        for (CBRCase oldCase : buffer) {
-            reviseCase(oldCase);
-            retainCase(oldCase);
-        }
         buffer.removeAllElements();
+        bufferVidas.removeAllElements();
     }
 
     public int getPendingCases() {

@@ -11,20 +11,34 @@ public enum Accion {
     COMER, HUIR, PERSEGUIR, IR_A_PPILL;
 
     public MOVE mover(Game game) {
+        return decidir(game).movimiento;
+    }
+
+    static final class Decision {
+        final Accion accion;
+        final MOVE movimiento;
+
+        Decision(Accion accion, MOVE movimiento) {
+            this.accion = accion;
+            this.movimiento = movimiento;
+        }
+    }
+
+    Decision decidir(Game game) {
         int yo = game.getPacmanCurrentNodeIndex();
 
         switch (this) {
             case HUIR: {
                 int g = fantasmaMasCercano(game, false);
                 if (g != -1)
-                    return game.getNextMoveAwayFromTarget(yo, g, DM.PATH);
+                    return new Decision(this, game.getNextMoveAwayFromTarget(yo, g, DM.PATH));
                 break;
             }
 
             case PERSEGUIR: {
                 int g = fantasmaMasCercano(game, true);
                 if (g != -1)
-                    return game.getNextMoveTowardsTarget(yo, g, DM.PATH);
+                    return new Decision(this, game.getNextMoveTowardsTarget(yo, g, DM.PATH));
                 break;
             }
 
@@ -34,8 +48,7 @@ public enum Accion {
                 if (pp.length > 0) {
                     int destino = game.getClosestNodeIndexFromNodeIndex(
                             yo, pp, DM.PATH);
-                    return game.getNextMoveTowardsTarget(
-                            yo, destino, DM.PATH);
+                    return new Decision(this, game.getNextMoveTowardsTarget(yo, destino, DM.PATH));
                 }
                 break;
             }
@@ -51,12 +64,12 @@ public enum Accion {
             pills = game.getActivePowerPillsIndices();
 
         if (pills.length == 0)
-            return MOVE.NEUTRAL;
+            return new Decision(COMER, MOVE.NEUTRAL);
 
         int destino = game.getClosestNodeIndexFromNodeIndex(
                 yo, pills, DM.PATH);
 
-        return game.getNextMoveTowardsTarget(yo, destino, DM.PATH);
+        return new Decision(COMER, game.getNextMoveTowardsTarget(yo, destino, DM.PATH));
     }
 
     /** Busca el fantasma más cercano del tipo indicado. */

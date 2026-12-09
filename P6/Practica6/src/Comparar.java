@@ -41,7 +41,10 @@ public class Comparar {
         // Se juega sin aprender (false): las partidas van en paralelo y no deben escribir en los .csv,
         // y así todas las versiones se miden con la misma base, la que dejó Entrenar.
         MIS_PACMANS.put("v0", () -> new MsPacMan("vacia", false));       // sin casos: en cada cruce, al azar
-        MIS_PACMANS.put("v1", () -> new MsPacMan("mspacman", false));    // con la base que ha llenado Entrenar
+        MIS_PACMANS.put("v1", () -> new MsPacMan("v1", false, false, true, 0, 1));
+        MIS_PACMANS.put("v2", () -> new MsPacMan("v2", false, false, false, 0, 1));
+        MIS_PACMANS.put("v3", () -> new MsPacMan("v3_500", false, false, false, 500, 1));
+        MIS_PACMANS.put("v4", () -> new MsPacMan("mspacman", false));    // v4 (k=3, castigo=500, sin score/time)
 
         // Esta práctica no trae fantasmas; si los hacéis, aquí, con COMPARO_FANTASMAS = true
         // MIS_FANTASMAS.put("v0", () -> new Ghosts("fantasmas", false));

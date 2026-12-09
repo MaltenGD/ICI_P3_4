@@ -35,10 +35,12 @@ public class MsPacManCBRengine implements StandardCBRApplication {
     private final String caseBasePath;
     private final boolean aprender;
     private final boolean usarPlanB;
+    private final boolean usarScoreYTime;
+    private final int kVecinos;
 
     private String opponent;
     private Game game;
-    private Accion action;
+    private Accion.Decision decision;
 
     CustomPlainTextConnector connector;
     CachedLinearCaseBase caseBase;
@@ -49,6 +51,16 @@ public class MsPacManCBRengine implements StandardCBRApplication {
             String baseDeCasos,
             boolean aprender,
             boolean usarPlanB) {
+        this(storageManager, baseDeCasos, aprender, usarPlanB, false, 3);
+    }
+
+    public MsPacManCBRengine(
+            MsPacManStorageManager storageManager,
+            String baseDeCasos,
+            boolean aprender,
+            boolean usarPlanB,
+            boolean usarScoreYTime,
+            int kVecinos) {
 
         this.storageManager = storageManager;
         this.caseBasePath = "cbrdata" + File.separator
@@ -57,6 +69,8 @@ public class MsPacManCBRengine implements StandardCBRApplication {
 
         this.aprender = aprender;
         this.usarPlanB = usarPlanB;
+        this.usarScoreYTime = usarScoreYTime;
+        this.kVecinos = Math.max(1, kVecinos);
     }
 
     public void setOpponent(String opponent) {
@@ -82,13 +96,15 @@ public class MsPacManCBRengine implements StandardCBRApplication {
         simConfig = new NNConfig();
         simConfig.setDescriptionSimFunction(new Average());
 
-        simConfig.addMapping(
-                new Attribute("score", MsPacManDescription.class),
-                new Interval(15000));
+        if (usarScoreYTime) {
+            simConfig.addMapping(
+                    new Attribute("score", MsPacManDescription.class),
+                    new Interval(15000));
 
-        simConfig.addMapping(
-                new Attribute("time", MsPacManDescription.class),
-                new Interval(4000));
+            simConfig.addMapping(
+                    new Attribute("time", MsPacManDescription.class),
+                    new Interval(4000));
+        }
 
         simConfig.addMapping(
                 new Attribute("nearestPPill", MsPacManDescription.class),
@@ -112,6 +128,7 @@ public class MsPacManCBRengine implements StandardCBRApplication {
     @Override
     public void cycle(CBRQuery query) throws ExecutionException {
 
+        Accion action;
         if (caseBase.getCases().isEmpty()) {
             action = planB(null);
         } else {
@@ -122,6 +139,7 @@ public class MsPacManCBRengine implements StandardCBRApplication {
             action = reuse(eval);
         }
 
+        decision = action.decidir(game);
         if (aprender) {
             storageManager.reviseAndRetain(createNewCase(query));
         }
@@ -129,28 +147,76 @@ public class MsPacManCBRengine implements StandardCBRApplication {
 
     private Accion reuse(Collection<RetrievalResult> eval) {
 
-        RetrievalResult first =
-                SelectCases.selectTopKRR(eval, 1)
-                        .iterator().next();
+        if (kVecinos <= 1) {
+            RetrievalResult first =
+                    SelectCases.selectTopKRR(eval, 1)
+                            .iterator().next();
 
-        CBRCase mostSimilarCase = first.get_case();
-        double similarity = first.getEval();
+            CBRCase mostSimilarCase = first.get_case();
+            double similarity = first.getEval();
 
-        MsPacManResult result =
-                (MsPacManResult) mostSimilarCase.getResult();
+            MsPacManResult result =
+                    (MsPacManResult) mostSimilarCase.getResult();
 
-        MsPacManSolution solution =
-                (MsPacManSolution) mostSimilarCase.getSolution();
+            MsPacManSolution solution =
+                    (MsPacManSolution) mostSimilarCase.getSolution();
 
-        Accion accionRecuperada = solution.getAction();
+            Accion accionRecuperada = solution.getAction();
 
-        // Si el caso no es suficientemente parecido
-        // o su resultado fue malo, se utiliza el plan B.
-        if (similarity < 0.7 || result.getScore() < 100) {
-            return planB(accionRecuperada);
+            // Si el caso no es suficientemente parecido
+            // o su resultado fue malo, se utiliza el plan B.
+            if (similarity < 0.7 || result.getScore() < 100) {
+                return planB(accionRecuperada);
+            }
+
+            return accionRecuperada;
         }
 
-        return accionRecuperada;
+        Collection<RetrievalResult> topK = SelectCases.selectTopKRR(eval, kVecinos);
+        if (topK.isEmpty()) {
+            return planB(null);
+        }
+
+        RetrievalResult first = topK.iterator().next();
+        Accion primeraAccion = ((MsPacManSolution) first.get_case().getSolution()).getAction();
+        if (first.getEval() < 0.7) {
+            return planB(primeraAccion);
+        }
+
+        int nAcciones = Accion.values().length;
+        double[] sumaPonderada = new double[nAcciones];
+        double[] sumaSim = new double[nAcciones];
+
+        for (RetrievalResult rr : topK) {
+            double sim = rr.getEval();
+            if (sim < 0.7)
+                continue;
+            CBRCase c = rr.get_case();
+            Accion acc = ((MsPacManSolution) c.getSolution()).getAction();
+            int score = ((MsPacManResult) c.getResult()).getScore();
+            int idx = acc.ordinal();
+            sumaPonderada[idx] += sim * score;
+            sumaSim[idx] += sim;
+        }
+
+        Accion mejorAccion = null;
+        double mejorMedia = Double.NEGATIVE_INFINITY;
+        for (Accion acc : Accion.values()) {
+            int idx = acc.ordinal();
+            if (sumaSim[idx] > 0) {
+                double media = sumaPonderada[idx] / sumaSim[idx];
+                if (media > mejorMedia) {
+                    mejorMedia = media;
+                    mejorAccion = acc;
+                }
+            }
+        }
+
+        if (mejorAccion == null || mejorMedia < 100) {
+            return planB(mejorAccion != null ? mejorAccion : primeraAccion);
+        }
+
+        return mejorAccion;
     }
 
     private Accion planB(Accion evitar) {
@@ -193,7 +259,7 @@ public class MsPacManCBRengine implements StandardCBRApplication {
         newResult.setId(newId);
         newSolution.setId(newId);
 
-        newSolution.setAction(action);
+        newSolution.setAction(decision.accion);
 
         newCase.setDescription(newDescription);
         newCase.setResult(newResult);
@@ -203,7 +269,7 @@ public class MsPacManCBRengine implements StandardCBRApplication {
     }
 
     public MOVE getSolution() {
-        return action.mover(game);
+        return decision.movimiento;
     }
 
     public int getCaseBaseSize() {

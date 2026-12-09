@@ -35,10 +35,15 @@ public class MsPacMan extends PacmanController {
      * constructor tiene que seguir funcionando con la versión que entreguéis.
      */
     public MsPacMan(String baseDeCasos, boolean aprender, boolean planB) {
-        setName("MsPacMan YY");
-        setTeam("Grupo YY");
-        storageManager = new MsPacManStorageManager();
-        cbrEngine = new MsPacManCBRengine(storageManager, baseDeCasos, aprender, planB);
+        this(baseDeCasos, aprender, planB, false, 500, 3);
+    }
+
+    public MsPacMan(String baseDeCasos, boolean aprender, boolean planB,
+                    boolean usarScoreYTime, int castigoMuerte, int kVecinos) {
+        setName("MsPacMan GIRM_OGA_LIN_LING");
+        setTeam("GIRM_OGA_LIN_LING");
+        storageManager = new MsPacManStorageManager(castigoMuerte);
+        cbrEngine = new MsPacManCBRengine(storageManager, baseDeCasos, aprender, planB, usarScoreYTime, kVecinos);
     }
 
     /** Antes de cada partida: lee la base de casos de este rival (el nombre de su clase). */
@@ -55,7 +60,7 @@ public class MsPacMan extends PacmanController {
         }
     }
 
-    /** Al acabar la partida: revisa los casos pendientes y escribe los nuevos en el .csv. */
+    /** Al acabar la partida: descarta las ventanas incompletas y escribe los casos revisados en el .csv. */
     @Override
     public void postCompute() {
         try {
