@@ -18,7 +18,8 @@ public class MsPacManInput extends CBRInput {
     Integer nearestPPill;
     Integer score;
     Integer time;
-
+    Integer edibleTime;
+    
     public MsPacManInput(Game game) {
         super(game);
     }
@@ -39,13 +40,15 @@ public class MsPacManInput extends CBRInput {
         description.setNearestPPill(nearestPPill);
         description.setScore(score);
         description.setTime(time);
-
+        description.setEdibleTime(edibleTime);
+        
         CBRQuery query = new CBRQuery();
         query.setDescription(description);
         return query;
     }
 
     private void computeNearestGhost(Game game) {
+    	edibleTime = 0;
         nearestGhost = DISTANCIA_MAX;
         edible = false;
         GHOST nearest = null;
@@ -59,8 +62,11 @@ public class MsPacManInput extends CBRInput {
                 nearest = g;
             }
         }
-        if (nearest != null)
+        if (nearest != null) {
             edible = game.isGhostEdible(nearest);
+        	edibleTime = game.getGhostEdibleTime(nearest);
+        }
+
     }
 
     private void computeNearestPPill(Game game) {

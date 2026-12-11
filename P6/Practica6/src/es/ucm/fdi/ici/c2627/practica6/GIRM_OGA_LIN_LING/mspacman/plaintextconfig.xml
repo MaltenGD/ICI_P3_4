@@ -8,6 +8,7 @@
 		<Map>nearestPPill</Map>
 		<Map>nearestGhost</Map>
 		<Map>edibleGhost</Map>
+		<Map>edibleTime</Map>
 	</DescriptionMappings>
 	<SolutionClassName>es.ucm.fdi.ici.c2627.practica6.GIRM_OGA_LIN_LING.mspacman.MsPacManSolution</SolutionClassName>
 	<SolutionMappings>

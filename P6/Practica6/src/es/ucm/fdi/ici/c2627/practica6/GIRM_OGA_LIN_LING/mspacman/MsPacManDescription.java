@@ -11,13 +11,18 @@ public class MsPacManDescription implements CaseComponent {
 	Integer time;
 	Integer nearestPPill;
 	Integer nearestGhost;
+	Integer edibleTime;
+
 	Boolean edibleGhost;
 	
+	public Integer getEdibleTime() {
+	    return edibleTime;
+	}
+
+	public void setEdibleTime(Integer edibleTime) {
+	    this.edibleTime = edibleTime;
+	}
 	
-
-
-
-
 	public Integer getId() {
 		return id;
 	}

@@ -46,6 +46,9 @@ public class MsPacManCBRengine implements StandardCBRApplication {
     CachedLinearCaseBase caseBase;
     NNConfig simConfig;
 
+    private static final boolean USAR_EDIBLE_TIME = false;
+    private static final boolean USAR_OLVIDO = true;
+    
     public MsPacManCBRengine(
             MsPacManStorageManager storageManager,
             String baseDeCasos,
@@ -117,6 +120,15 @@ public class MsPacManCBRengine implements StandardCBRApplication {
         simConfig.addMapping(
                 new Attribute("edibleGhost", MsPacManDescription.class),
                 new Equal());
+        if (USAR_EDIBLE_TIME) {
+        simConfig.addMapping(
+                new Attribute("edibleTime", MsPacManDescription.class),
+                new Interval(200));
+        }
+        
+        if (USAR_OLVIDO) {
+        storageManager.setSimConfig(simConfig); 
+        }
     }
 
     @Override

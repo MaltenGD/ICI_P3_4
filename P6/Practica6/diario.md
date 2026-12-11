@@ -41,6 +41,7 @@ También se adaptó MsPacManCBRengine.java para recuperar y reutilizar acciones 
 La descripción de los casos y el sistema de puntuación se mantuvieron inicialmente sin cambios.
 
 ### Comparar
+```
 300 partidas por versión y rival, semillas 1 a 300, comparando Ms. Pac-Man.
 
 == puntos: v1 frente a v0 (más es mejor) ==
@@ -75,7 +76,7 @@ Avanzado            0,77 ± 0,06      0,81 ± 0,06     +0,04     0,17  ruido
 ------------------------------------------------------------------------
 MEDIA (5)           2,03 ± 0,05      1,98 ± 0,04     -0,05     0,13  ruido
 v1 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 5.
-
+```
 
 Según el criterio estadístico utilizado en Comparar, la versión v1 mejora significativamente contra Aggressive y Avanzado. En los otros tres rivales no se puede distinguir la diferencia del ruido estadístico.
 
@@ -174,3 +175,54 @@ Copiar solo el vecino más cercano (`k = 1`) hacía al agente sensible al ruido 
 - *(Espacio reservado para las misiones opcionales que el equipo decida abordar a continuación).*
 
 
+## Sesión 7 (Jueves 10 de diciembre) · Olvidar casos (runa morada, 1.5) [v5, USAR_OLVIDO = true en MsPacManCBRengine]
+
+- **Qué cambia y por qué**
+
+En `v4 corregida`, `retainCase()` guardaba todos los casos revisados, así que la base solo crecía y acumulaba experiencias casi repetidas. Ahora no se guarda un caso si entre sus 5 vecinos más parecidos hay uno con similitud `>= 0,98`, la misma `Accion` y el mismo tipo de resultado (negativo, de `0` a `99`, o `>= 100`). `MsPacManCBRengine.configure()` pasa `simConfig` a `MsPacManStorageManager` con `setSimConfig()`.
+
+- **Primera prueba: guardar 1 caso de cada tipo (Aggressive, una ejecución)**
+
+La base baja de 2443 a 484 casos y la última partida pasa de 0,888 a 0,508 ms/decisión, pero los puntos de las 10 últimas bajan de 3865 ± 666 a 2052 ± 321. Se descarta provisionalmente y se prueba a guardar hasta 3 casos parecidos de cada tipo, porque se vota con k = 3.
+
+- **Segunda prueba: guardar hasta 3 casos de cada tipo (Aggressive, una ejecución)**
+
+La base baja de 2443 a 2067 casos y los puntos de las 10 últimas quedan en 3734 ± 544, frente a 3865 ± 666 sin regla (diferencia que no se distingue del ruido). La última partida sube de 0,888 a 2,039 ms/decisión por la comprobación de redundancia, lejos aún del límite de 40 ms. Se mantiene provisionalmente esta variante porque recupera los puntos perdidos al guardar solo 1, aunque el ahorro de casos es menor.
+
+- **Curva contra Aggressive (50 partidas desde base vacía, plan B apagado, una ejecución por versión)**
+
+| Versión | Casos | ms/decisión (última partida) | Puntos 10 últimas |
+|---|---|---|---|
+| Sin regla | 2443 | 0,888 | 3865 ± 666 |
+| Guardando 1 parecido | 484 | 0,508 | 2052 ± 321 |
+| Guardando hasta 3 parecidos | 2067 | 2,039 | 3734 ± 544 |
+
+- **Conclusión**
+
+Guardar solo 1 caso de cada tipo reduce la base un 80 %, pero empeora los puntos (`-1813`, `2·ET_D ≈ 1479`). Guardando hasta 3, la base baja un 15 % y la diferencia de puntos no se distingue del ruido (`-131`, `2·ET_D ≈ 1720`). Se elige guardar hasta 3. El tiempo por decisión sube por la comprobación de redundancia, pero queda lejos del límite de 40 ms.
+
+- **Uso de IA**
+    - Se utilizo Claude para revisar la regla de retención
+    - **Promt:** Dado el archivo MsPacmanStorageMnager, el método reviseCase() cumple con la misión?
+    - **Cambios propios**: se midieron dos límites de casos parecidos (1 y 3) y se eligió 3.
+
+## Sesión 8 (Viernes 11 de diciembre) · Un atributo nuevo (runa morado, 1.5) [v6, USAR_EDIBLE_TIME = true en MsPacManCBRengine]
+
+- **Qué cambia y por qué**
+
+La descripción no sabía cuánto tiempo le quedaba comestible al fantasma más cercano, algo que puede cambiar la decisión entre `PERSEGUIR` y `HUIR`. Se añadió `edibleTime` en `MsPacManDescription`, `MsPacManInput`, `plaintextconfig.xml` y `MsPacManCBRengine.configure()` (con `Interval(200)`). Se entrenó desde una base nueva, porque el CSV tiene una columna más.
+
+- **Curva contra Aggressive (50 partidas desde base vacía, plan B apagado, una ejecución por versión)**
+
+| Versión | Casos | ms/decisión (última partida) | Puntos 10 últimas |
+|---|---|---|---|
+| Sin `edibleTime` (v5) | 2067 | 2,039 | 3734 ± 544 |
+| Con `edibleTime` (v6) | 1475 | 1,410 | 2810 ± 477 |
+
+- **Conclusión**
+
+Los puntos bajan `924`, pero la diferencia no supera `2·ET_D ≈ 1447`, así que no se puede afirmar que el atributo mejore ni empeore. La base queda un 29 % más pequeña, posiblemente porque con cuatro atributos más casos superan el umbral de redundancia de `0,98`. De momento se mantiene `v5` como candidata.
+
+- **Uso de IA**
+
+No se utilizo IA para este apartdo y se añado dos atributos booleanos: USAR_EDIBLE_TIME y USAR_OLVIDO para tener las versiones v4, v5 y v6.
