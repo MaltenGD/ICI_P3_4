@@ -226,3 +226,58 @@ Los puntos bajan `924`, pero la diferencia no supera `2·ET_D ≈ 1447`, así qu
 - **Uso de IA**
 
 No se utilizo IA para este apartdo y se añado dos atributos booleanos: USAR_EDIBLE_TIME y USAR_OLVIDO para tener las versiones v4, v5 y v6.
+
+## Sesión 9 (Martes 15 de diciembre) · Si nadie se parece (runa azul, 1) [v6]
+
+- **Qué cambia y por qué**
+
+Se modificó el método reuse() de MsPacManCBRengine para evitar reutilizar automáticamente el caso más parecido cuando su similitud con la situación actual es insuficiente.
+
+Aunque la recuperación siempre devuelve el vecino más cercano, esto no significa que sea suficientemente parecido como para reutilizar su acción. Por ello, se introdujeron dos umbrales independientes:
+
+UMBRAL_SIMILITUD = 0.7: establece la similitud mínima necesaria para considerar válido un caso.
+UMBRAL_RESULTADO = 100: establece el resultado mínimo aceptable para reutilizar una acción.
+
+Si no se cumple alguno de los criterios, se recurre a planB().
+
+- **Funcionamiento de la reutilización**
+
+Se añadió la impresión de la similitud del vecino más cercano y de su resultado anterior para observar los valores durante las partidas.
+
+Cuando se utiliza un único vecino, se comprueban ambos umbrales directamente sobre ese caso.
+
+Cuando se utilizan varios vecinos, primero se descartan los que no alcanzan la similitud mínima. Después, se calcula la media ponderada por similitud de los resultados de cada acción. La acción seleccionada solamente se reutiliza si su media alcanza el umbral de 100.
+
+- **Comportamiento del plan B**
+
+Se mantiene el comportamiento exigido para el concurso. Cuando usarPlanB = false, si no hay casos que cumplan los criterios de reutilización, se selecciona una acción aleatoria, evitando la acción del vecino más parecido.
+
+Actualmente, el plan B también utiliza selección aleatoria cuando está activado, ya que todavía no se ha incorporado un controlador externo.
+
+De esta forma, la evaluación del concurso sigue midiendo el aprendizaje de la base de casos y no el comportamiento de un controlador basado en reglas.
+
+- **Resultados experimentales**
+
+Se compararon las puntuaciones de las diez primeras partidas con las diez últimas de la curva contra Aggressive.
+```
+Puntos contra Aggressive, las 10 primeras partidas frente a las 10 últimas:
+                       primeras          últimas         D   2·ET_D
+Aggressive           3533 ± 733       4333 ± 684      +800     2005  ruido
+Cada partida, en curva-Aggressive.csv.
+```
+
+Por tanto, aunque las últimas partidas obtienen una puntuación media superior, la diferencia no supera el margen de incertidumbre y no se puede afirmar que exista una mejora estadísticamente significativa.
+
+Los valores de los umbrales se mantienen inicialmente en 0,7 y 100. Las mediciones de similitud y resultados anteriores se registran durante las partidas para estudiar su distribución y poder justificar futuros ajustes.
+
+- **Conclusión**
+
+La recuperación ya no implica reutilizar obligatoriamente el vecino más cercano. Ahora se comprueba si el caso tiene suficiente similitud y si su resultado anterior es aceptable.
+
+Cuando no se cumplen estas condiciones, se utiliza el plan B, que selecciona una acción aleatoria en la configuración del concurso.
+
+La modificación introduce un mecanismo para evitar reutilizaciones poco justificadas, aunque los resultados experimentales disponibles todavía no permiten afirmar que haya mejorado significativamente el rendimiento del agente.
+
+- **Uso de IA**
+
+Se utilizó IA para revisar e implementar los cambios en MsPacManCBRengine, introducir los dos umbrales de reutilización y añadir la impresión de las mediciones de similitud y resultados anteriores. También se revisó el funcionamiento del plan B para mantener el comportamiento aleatorio exigido en el concurso.

@@ -49,6 +49,14 @@ public class MsPacManCBRengine implements StandardCBRApplication {
     private static final boolean USAR_EDIBLE_TIME = false;
     private static final boolean USAR_OLVIDO = true;
     
+    // Umbrales de reutilización
+    private static final double UMBRAL_SIMILITUD = 0.7;
+    private static final double UMBRAL_RESULTADO = 100.0;
+
+    // Medición de similitudes durante las partidas
+    private static final boolean MEDIR_SIMILITUD = true;
+    
+    
     public MsPacManCBRengine(
             MsPacManStorageManager storageManager,
             String baseDeCasos,
@@ -157,79 +165,114 @@ public class MsPacManCBRengine implements StandardCBRApplication {
         }
     }
 
-    private Accion reuse(Collection<RetrievalResult> eval) {
 
-        if (kVecinos <= 1) {
-            RetrievalResult first =
-                    SelectCases.selectTopKRR(eval, 1)
-                            .iterator().next();
-
-            CBRCase mostSimilarCase = first.get_case();
-            double similarity = first.getEval();
-
-            MsPacManResult result =
-                    (MsPacManResult) mostSimilarCase.getResult();
-
-            MsPacManSolution solution =
-                    (MsPacManSolution) mostSimilarCase.getSolution();
-
-            Accion accionRecuperada = solution.getAction();
-
-            // Si el caso no es suficientemente parecido
-            // o su resultado fue malo, se utiliza el plan B.
-            if (similarity < 0.7 || result.getScore() < 100) {
-                return planB(accionRecuperada);
-            }
-
-            return accionRecuperada;
-        }
-
-        Collection<RetrievalResult> topK = SelectCases.selectTopKRR(eval, kVecinos);
-        if (topK.isEmpty()) {
-            return planB(null);
-        }
-
-        RetrievalResult first = topK.iterator().next();
-        Accion primeraAccion = ((MsPacManSolution) first.get_case().getSolution()).getAction();
-        if (first.getEval() < 0.7) {
-            return planB(primeraAccion);
-        }
-
-        int nAcciones = Accion.values().length;
-        double[] sumaPonderada = new double[nAcciones];
-        double[] sumaSim = new double[nAcciones];
-
-        for (RetrievalResult rr : topK) {
-            double sim = rr.getEval();
-            if (sim < 0.7)
-                continue;
-            CBRCase c = rr.get_case();
-            Accion acc = ((MsPacManSolution) c.getSolution()).getAction();
-            int score = ((MsPacManResult) c.getResult()).getScore();
-            int idx = acc.ordinal();
-            sumaPonderada[idx] += sim * score;
-            sumaSim[idx] += sim;
-        }
-
-        Accion mejorAccion = null;
-        double mejorMedia = Double.NEGATIVE_INFINITY;
-        for (Accion acc : Accion.values()) {
-            int idx = acc.ordinal();
-            if (sumaSim[idx] > 0) {
-                double media = sumaPonderada[idx] / sumaSim[idx];
-                if (media > mejorMedia) {
-                    mejorMedia = media;
-                    mejorAccion = acc;
-                }
-            }
-        }
-
-        if (mejorAccion == null || mejorMedia < 100) {
-            return planB(mejorAccion != null ? mejorAccion : primeraAccion);
-        }
-
-        return mejorAccion;
-    }
+	private Accion reuse(Collection<RetrievalResult> eval) {
+	
+	    Collection<RetrievalResult> topK =
+	            SelectCases.selectTopKRR(eval, kVecinos);
+	
+	    if (topK.isEmpty()) {
+	        return planB(null);
+	    }
+	
+	    RetrievalResult first = topK.iterator().next();
+	
+	    double mejorSimilitud = first.getEval();
+	
+	    Accion primeraAccion =
+	            ((MsPacManSolution) first.get_case().getSolution()).getAction();
+	
+	    MsPacManResult primerResultado =
+	            (MsPacManResult) first.get_case().getResult();
+	
+	    // Medimos la similitud del caso más parecido.
+	    if (MEDIR_SIMILITUD) {
+	        System.out.printf(
+	                "[CBR] Similitud: %.3f | Resultado anterior: %d%n",
+	                mejorSimilitud,
+	                primerResultado.getScore()
+	        );
+	    }
+	
+	    // Primer umbral: el caso debe parecerse suficientemente.
+	    if (mejorSimilitud < UMBRAL_SIMILITUD) {
+	        return planB(primeraAccion);
+	    }
+	
+	    // Caso especial: solamente utilizamos el vecino más cercano.
+	    if (kVecinos <= 1) {
+	
+	        if (primerResultado.getScore() < UMBRAL_RESULTADO) {
+	            return planB(primeraAccion);
+	        }
+	
+	        return primeraAccion;
+	    }
+	
+	    // Recuperación de varios vecinos.
+	    int nAcciones = Accion.values().length;
+	
+	    double[] sumaPonderada = new double[nAcciones];
+	    double[] sumaSim = new double[nAcciones];
+	
+	    for (RetrievalResult rr : topK) {
+	
+	        double sim = rr.getEval();
+	
+	        if (sim < UMBRAL_SIMILITUD) {
+	            continue;
+	        }
+	
+	        CBRCase c = rr.get_case();
+	
+	        Accion acc =
+	                ((MsPacManSolution) c.getSolution()).getAction();
+	
+	        int score =
+	                ((MsPacManResult) c.getResult()).getScore();
+	
+	        int idx = acc.ordinal();
+	
+	        sumaPonderada[idx] += sim * score;
+	        sumaSim[idx] += sim;
+	    }
+	
+	    Accion mejorAccion = null;
+	    double mejorMedia = Double.NEGATIVE_INFINITY;
+	
+	    for (Accion acc : Accion.values()) {
+	
+	        int idx = acc.ordinal();
+	
+	        if (sumaSim[idx] > 0) {
+	
+	            double media = sumaPonderada[idx] / sumaSim[idx];
+	
+	            if (media > mejorMedia) {
+	                mejorMedia = media;
+	                mejorAccion = acc;
+	            }
+	        }
+	    }
+	
+	    // Segundo umbral: la acción debe haber dado buenos resultados.
+	    if (mejorAccion == null || mejorMedia < UMBRAL_RESULTADO) {
+	
+	        if (MEDIR_SIMILITUD) {
+	            System.out.printf(
+	                    "[CBR] Plan B: resultado medio %.2f inferior al umbral %.2f%n",
+	                    mejorMedia,
+	                    UMBRAL_RESULTADO
+	            );
+	        }
+	
+	        return planB(
+	                mejorAccion != null ? mejorAccion : primeraAccion
+	        );
+	    }
+	
+	    return mejorAccion;
+	}
 
     private Accion planB(Accion evitar) {
 
@@ -291,10 +334,11 @@ public class MsPacManCBRengine implements StandardCBRApplication {
     @Override
     public void postCycle() throws ExecutionException {
 
-        if (!aprender)
-            return;
-
-        storageManager.close();
+        if (aprender)
+        {
+        	storageManager.close();
+        }
+        
         caseBase.close();
     }
 }
