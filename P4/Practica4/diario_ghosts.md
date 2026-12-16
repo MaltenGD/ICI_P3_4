@@ -91,326 +91,236 @@ El FCL de 38 reglas se conserva tal como venía en el proyecto. Al probarlo, se 
 
 
 ---
+# Reentrega sesión 4 - sesión 6 #
+---
 
-## Sesión 4 (Lunes 16 de noviembre) · v2: ordenar los papeles (38 reglas)
+## Reentrega · 16 de diciembre de 2026
 
-Partimos del v1 de 38 reglas y rehacemos el bloque de prioridades. Separamos las reglas de huir, perseguir, emboscar, dispersarse y guardar poder. Los términos de identidad son triángulos centrados en el número de cada fantasma, así Pinky ya no activa los papeles de los demás. Se quita la salida de controlar comida, que nunca podía ganar en el selector.
+Para las sesiones 4, 5 y 6 se ha revisado qué cambios aparecen en los ficheros que se entregaron y se han vuelto a jugar las partidas.
 
-Blinky aumenta la presión cuando tiene a Pac-Man cerca. Pinky intenta cortar el paso si puede llegar al cruce previsto; si no puede, persigue. Inky guarda poder según su ventaja de llegada. Sue se separa si el grupo está junto y Pac-Man está lejos. Para huir, las reglas distinguen si Pac-Man está cerca y cuánto tiempo queda comestible. Las salidas usan varios grados: por ejemplo, una ventaja ajustada no pesa igual que una ventaja amplia.
+Las versiones que se han probado son las de `v1Ghosts`, `v2Ghosts`, `v3Ghosts` y `v4Ghosts`. Hay dos `ghosts-v1.fcl` en el zip. El que carga `Ghosts.java` es el de `v1Ghosts`, que tiene 38 reglas.
 
-Se probó que Pinky persigue si no llega al cruce, que Inky persigue si no hay poder que pueda defender y que Sue se dispersa cuando corresponde. La curva pasó por 46508 puntos sin huecos ni empates ganadores. Las 38 reglas se activaron en la traza.
+Con `Comparar` se han jugado 300 partidas por versión y rival, con las semillas del 1 al 300 y un límite de 4000 turnos. Las cifras son de Pac-Man, así que a los fantasmas les interesa que bajen. El ± es el error típico. Si la diferencia no supera el doble de su error típico, en la tabla sale «ruido».
+
+Para ver qué hacía cada fantasma se ha pasado aparte `ComprobarTrazaGhosts` con 24 partidas por rival y versión, de la semilla 5001 a la 5024.
+
+## Sesión 4 · Reentrega · v2: perseguir y huir (24 reglas)
+
+En la v1 pasaba una cosa rara con Pinky. Con `soy` a 0 también se activaba el término de Inky. Además, por mucho que subiese el valor de `controlarpills`, el selector no podía elegirlo porque no tenía esa acción en Java.
+
+En `ghosts-v2.fcl` se dejó lo básico para ver qué tal iba si los cuatro iban a por Pac-Man. Solo hay dos salidas, `perseguir` y `huir`. Ahora `soy` sigue el orden del motor (0 Blinky, 1 Pinky, 2 Inky y 3 Sue) y cada número activa solo el nombre que le toca. Al huir se mira hasta dónde llegaría el fantasma en 9 pasos por cada salida y se intenta que no se junte con otro que también sea comestible.
+
+En `ProbarBorrosoGhosts`, con Blinky a 45 pasos de Pac-Man y 13 turnos de comestible, salió `huir`. Dejando todo igual y poniendo el tiempo a 0, salió `perseguir`. Los 6 casos dieron BIEN.
+
+En las 72 partidas se activaron las 24 reglas. De las 40.238 decisiones, 37.160 fueron perseguir y 3.078 huir. Esas 3.078 coinciden con las veces que se activó la R1. Por ejemplo, en el turno 468 Inky tenía a Pac-Man a 8 pasos. La R2 se activó con 0,43 y la R4 con 1. Ganó huir por 6,72 frente a 1,26. El problema es que, aunque cambie ese valor, mientras sea comestible siempre acaba huyendo.
 
 ### Resultados de v2 frente a v1
 
-**Semillas 1 a 300**
+| Dato | Rival | v1 | v2 | D | 2·ET_D | Resultado |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Puntos | Básico | 2202 ± 58 | 2289 ± 63 | +87 | 172 | ruido |
+|  | Intermedio | 4455 ± 148 | 1850 ± 64 | -2605 | 323 | mejor |
+|  | Avanzado | 8481 ± 195 | 8711 ± 167 | +230 | 513 | ruido |
+|  | **Media** | 5046 ± 84 | 4283 ± 63 | -763 | 210 | mejor |
+| Turnos por vida | Básico | 1636 ± 91 | 845 ± 73 | -792 | 234 | mejor |
+|  | Intermedio | 2986 ± 79 | 3808 ± 39 | +822 | 176 | peor |
+|  | Avanzado | 3154 ± 70 | 2693 ± 74 | -461 | 203 | mejor |
+|  | **Media** | 2592 ± 46 | 2449 ± 37 | -144 | 119 | mejor |
+| Fantasmas comidos | Básico | 1,92 ± 0,09 | 2,53 ± 0,10 | +0,61 | 0,28 | peor |
+|  | Intermedio | 4,59 ± 0,20 | 1,01 ± 0,10 | -3,58 | 0,45 | mejor |
+|  | Avanzado | 11,13 ± 0,26 | 11,75 ± 0,23 | +0,62 | 0,69 | ruido |
+|  | **Media** | 5,88 ± 0,11 | 5,09 ± 0,09 | -0,79 | 0,29 | mejor |
 
-```text
-300 partidas por versión y rival, semillas 1 a 300, comparando fantasmas.
+Lo que más se nota es el intermedio. Pac-Man dura más por vida, pero pasa de comerse 4,59 fantasmas a 1,01 y hace 2605 puntos menos. Con el básico y el avanzado la diferencia en puntos entra dentro del ruido.
 
-== puntos: v2 frente a v1 (menos es mejor) ==
-rival                        v1               v2         D   2·ET_D
-Basico                2094 ± 53        2095 ± 56        +1      154  ruido
-Intermedio           5009 ± 169       2827 ± 127     -2182      423  mejor
-Avanzado             8514 ± 196      10473 ± 202     +1959      562  peor
-------------------------------------------------------------------------
-MEDIA (3)             5206 ± 88        5132 ± 82       -74      240  ruido
-v2 es mejor contra 1 rivales, peor contra 1 y no se distingue contra 1.
+## Sesión 5 · Reentrega · v3: cortar el paso a Pac-Man (34 reglas)
 
-== turnos por vida: v2 frente a v1 (menos es mejor) ==
-rival                        v1               v2         D   2·ET_D
-Basico                1652 ± 94         758 ± 68      -894      232  mejor
-Intermedio            2909 ± 79        3598 ± 55      +689      194  peor
-Avanzado              3042 ± 72        2530 ± 78      -512      212  mejor
-------------------------------------------------------------------------
-MEDIA (3)             2534 ± 47        2295 ± 39      -239      123  mejor
-v2 es mejor contra 2 rivales, peor contra 1 y no se distingue contra 0.
+Si los cuatro entran en un pasillo por detrás de Pac-Man, los cuatro acaban yendo al mismo sitio. La idea de la v3 es que Pinky e Inky puedan ir a por él por delante.
 
-== fantasmas comidos: v2 frente a v1 (menos es mejor) ==
-rival                        v1               v2         D   2·ET_D
-Basico              1.66 ± 0.09      2.12 ± 0.10     +0.46     0.27  peor
-Intermedio          5.40 ± 0.22      2.42 ± 0.18     -2.97     0.57  mejor
-Avanzado           11.17 ± 0.26     13.96 ± 0.26     +2.79     0.74  peor
-------------------------------------------------------------------------
-MEDIA (3)           6.08 ± 0.12      6.17 ± 0.11     +0.09     0.32  ruido
-v2 es mejor contra 1 rivales, peor contra 2 y no se distingue contra 0.
-```
+En `ghosts-v3.fcl` se mantienen las 24 reglas y se añaden las R25 a R34 para `interceptar`. En Java se mira dónde estaría Pac-Man si siguiera en la dirección que lleva hasta 18 pasos. A la distancia del fantasma a ese punto se le resta la distancia hasta donde está Pac-Man ahora. Eso es `desvio`. Si para cortarle el paso tiene que dar mucha vuelta, le sale mejor ir directo a por él.
 
-**Semillas 1001 a 1300**
+En `ProbarBorrosoGhosts` se ve bien con Pinky a 45 pasos de Pac-Man y a 8 de otro fantasma. Con un desvío de 10 todavía gana interceptar (3,809 frente a 3,695). Con 11 ya gana perseguir (3,900 frente a 3,414). Solo se ha cambiado un paso. Los 6 casos dieron BIEN.
 
-```text
-300 partidas por versión y rival, semillas 1001 a 1300, comparando fantasmas.
-
-== puntos: v2 frente a v1 (menos es mejor) ==
-rival                        v1               v2         D   2·ET_D
-Basico                2236 ± 62        2171 ± 60       -65      172  ruido
-Intermedio           4375 ± 155       2624 ± 112     -1751      382  mejor
-Avanzado             8290 ± 199       9881 ± 199     +1590      563  peor
-------------------------------------------------------------------------
-MEDIA (3)             4967 ± 87        4892 ± 79       -75      234  ruido
-v2 es mejor contra 1 rivales, peor contra 1 y no se distingue contra 1.
-
-== turnos por vida: v2 frente a v1 (menos es mejor) ==
-rival                        v1               v2         D   2·ET_D
-Basico                1880 ± 98         808 ± 71     -1073      242  mejor
-Intermedio            2906 ± 79        3634 ± 54      +728      191  peor
-Avanzado              3037 ± 71        2505 ± 82      -532      217  mejor
-------------------------------------------------------------------------
-MEDIA (3)             2608 ± 48        2316 ± 40      -292      126  mejor
-v2 es mejor contra 2 rivales, peor contra 1 y no se distingue contra 0.
-
-== fantasmas comidos: v2 frente a v1 (menos es mejor) ==
-rival                        v1               v2         D   2·ET_D
-Basico              1.98 ± 0.11      2.19 ± 0.10     +0.22     0.30  ruido
-Intermedio          4.52 ± 0.21      2.28 ± 0.16     -2.24     0.53  mejor
-Avanzado           10.88 ± 0.26     13.06 ± 0.25     +2.19     0.72  peor
-------------------------------------------------------------------------
-MEDIA (3)           5.79 ± 0.12      5.85 ± 0.11     +0.05     0.31  ruido
-v2 es mejor contra 1 rivales, peor contra 1 y no se distingue contra 1.
-```
-
-- Semillas 1 a 300: la media de puntos pasa de 5206 a 5132 (-74 puntos, umbral 240). La diferencia queda dentro del ruido.
-- Semillas 1001 a 1300: la media de puntos pasa de 4967 a 4892 (-75 puntos, umbral 234). La diferencia queda dentro del ruido.
-
-### prompts IA
-
-1. crea un fcl v2 aparte. corrige la identidad de los fantasmas con terminos triangulares que no coincidan en los valores 0, 1, 2 y 3. organiza las reglas por huida, persecucion, emboscada, dispersion y defensa de poder. deja varias intensidades por salida para que una ventaja pequeña no tenga el mismo peso que una grande.
-
-## Sesión 5 (Martes 17 de noviembre) · v3: defender dos píldoras (44 reglas)
-
-Inky podía defender una píldora, pero quedaban otras entradas por las que Pac-Man podía conseguir poder. Añadimos una sola táctica: si Inky tiene un objetivo defendible, Sue puede cubrir otra píldora activa. Busca la que le da más ventaja de llegada, excluye la de Inky y pasa esa misma ventaja al FCL.
-
-Las seis reglas nuevas distinguen entre ventaja amplia, margen justo, falta de opción, Pac-Man demasiado cerca y Sue comestible. No se cambia la persecución de Blinky, la emboscada de Pinky ni la búsqueda de poder de Inky. En las 90 partidas de traza de v3, Sue eligió cubrir 2345 veces, y se activaron las 44 reglas. Esta versión ayuda enseguida, aunque Pac-Man aún no haya comido fantasmas.
+En la traza se activaron las 34 reglas. Pinky cortó el paso 1480 veces e Inky 1478. Blinky y Sue ninguna. En el turno 60, Pinky estaba a 62 pasos de Pac-Man y a 44 del punto de corte. La R25 se activó con 1 y la R22 con 0,5. Ganó interceptar con 8,70 frente a 5,73 de perseguir.
 
 ### Resultados de v3 frente a v2
 
-**Semillas 1 a 300**
+| Dato | Rival | v2 | v3 | D | 2·ET_D | Resultado |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Puntos | Básico | 2289 ± 63 | 1864 ± 57 | -425 | 170 | mejor |
+|  | Intermedio | 1850 ± 64 | 1945 ± 67 | +95 | 186 | ruido |
+|  | Avanzado | 8711 ± 167 | 8408 ± 165 | -303 | 470 | ruido |
+|  | **Media** | 4283 ± 63 | 4072 ± 63 | -211 | 178 | mejor |
+| Turnos por vida | Básico | 845 ± 73 | 393 ± 39 | -452 | 166 | mejor |
+|  | Intermedio | 3808 ± 39 | 3836 ± 36 | +28 | 107 | ruido |
+|  | Avanzado | 2693 ± 74 | 2317 ± 78 | -376 | 215 | mejor |
+|  | **Media** | 2449 ± 37 | 2182 ± 31 | -267 | 97 | mejor |
+| Fantasmas comidos | Básico | 2,53 ± 0,10 | 1,65 ± 0,09 | -0,87 | 0,28 | mejor |
+|  | Intermedio | 1,01 ± 0,10 | 1,11 ± 0,10 | +0,10 | 0,28 | ruido |
+|  | Avanzado | 11,75 ± 0,23 | 11,32 ± 0,23 | -0,43 | 0,64 | ruido |
+|  | **Media** | 5,09 ± 0,09 | 4,69 ± 0,09 | -0,40 | 0,25 | mejor |
 
-```text
-300 partidas por versión y rival, semillas 1 a 300, comparando fantasmas.
+Con el básico sí se nota el cambio. Hace 425 puntos menos y pasa de durar 845 turnos por vida a 393. Con el avanzado sigue quedando un problema: de media se come más de 11 fantasmas por partida.
 
-== puntos: v3 frente a v2 (menos es mejor) ==
-rival                        v2               v3         D   2·ET_D
-Basico                2095 ± 56        1994 ± 52      -101      152  ruido
-Intermedio           2827 ± 127       3000 ± 129      +173      363  ruido
-Avanzado            10473 ± 202       9534 ± 174      -939      533  mejor
-------------------------------------------------------------------------
-MEDIA (3)             5132 ± 82        4843 ± 74      -289      221  mejor
-v3 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
+## Sesión 6 · Reentrega · v4: defender las Power Pills (44 reglas)
 
-== turnos por vida: v3 frente a v2 (menos es mejor) ==
-rival                        v2               v3         D   2·ET_D
-Basico                 758 ± 68        1130 ± 86      +372      220  peor
-Intermedio            3598 ± 55        3557 ± 60       -40      163  ruido
-Avanzado              2530 ± 78        2586 ± 80       +56      225  ruido
-------------------------------------------------------------------------
-MEDIA (3)             2295 ± 39        2424 ± 44      +129      118  peor
-v3 es mejor contra 0 rivales, peor contra 1 y no se distingue contra 2.
+En la v3 se intentaba cortar el paso a Pac-Man, pero si llegaba a una Power Pill tocaba salir corriendo otra vez. En la v4 se prueba a defenderlas cuando Pac-Man ya se ha comido varios fantasmas.
 
-== fantasmas comidos: v3 frente a v2 (menos es mejor) ==
-rival                        v2               v3         D   2·ET_D
-Basico              2.12 ± 0.10      1.94 ± 0.10     -0.18     0.28  ruido
-Intermedio          2.42 ± 0.18      2.73 ± 0.18     +0.31     0.50  ruido
-Avanzado           13.96 ± 0.26     12.77 ± 0.23     -1.19     0.70  mejor
-------------------------------------------------------------------------
-MEDIA (3)           6.17 ± 0.11      5.82 ± 0.10     -0.35     0.30  mejor
-v3 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
-```
+`Ghosts.java` reparte las Power Pills entre Sue, Inky y Pinky según la distancia. Si un fantasma está en la cárcel o es comestible, se queda sin asignación. Si se le asigna una a Inky, por ejemplo, esa ya no se le puede dar a Pinky ni a Sue. Blinky sigue a por Pac-Man. En `ghosts-v4.fcl` se añaden las R35 a R44 y la salida `defender`. Para decidir se mira si hay una píldora asignada, cuánto le falta a Pac-Man para llegar a ella y cuántos fantasmas se ha comido.
 
-**Semillas 1001 a 1300**
+Aquí hay un detalle: `comidos` cuenta toda la partida. Si Pac-Man se come dos fantasmas con una Power Pill y uno con otra, ya cuenta como tres. Tampoco hace falta que llegue a cinco como ponía antes en el diario.
 
-```text
-300 partidas por versión y rival, semillas 1001 a 1300, comparando fantasmas.
+En `ProbarBorrosoGhosts`, con Inky a 45 pasos de Pac-Man y una Power Pill asignada, con 2 comidos salió `interceptar`. Cambiando solo el 2 por un 3 salió `defender`. Al acercar a Pac-Man a 7 pasos volvió a `perseguir`. Los 12 casos dieron BIEN.
 
-== puntos: v3 frente a v2 (menos es mejor) ==
-rival                        v2               v3         D   2·ET_D
-Basico                2171 ± 60        2056 ± 51      -115      157  ruido
-Intermedio           2624 ± 112       3009 ± 142      +385      361  peor
-Avanzado             9881 ± 199       9675 ± 178      -206      534  ruido
-------------------------------------------------------------------------
-MEDIA (3)             4892 ± 79        4913 ± 78       +21      221  ruido
-v3 es mejor contra 0 rivales, peor contra 1 y no se distingue contra 2.
-
-== turnos por vida: v3 frente a v2 (menos es mejor) ==
-rival                        v2               v3         D   2·ET_D
-Basico                 808 ± 71        1183 ± 88      +376      226  peor
-Intermedio            3634 ± 54        3566 ± 58       -68      159  ruido
-Avanzado              2505 ± 82        2697 ± 77      +192      225  ruido
-------------------------------------------------------------------------
-MEDIA (3)             2316 ± 40        2482 ± 44      +167      119  peor
-v3 es mejor contra 0 rivales, peor contra 1 y no se distingue contra 2.
-
-== fantasmas comidos: v3 frente a v2 (menos es mejor) ==
-rival                        v2               v3         D   2·ET_D
-Basico              2.19 ± 0.10      2.01 ± 0.10     -0.18     0.29  ruido
-Intermedio          2.28 ± 0.16      2.82 ± 0.19     +0.54     0.51  peor
-Avanzado           13.06 ± 0.25     12.90 ± 0.23     -0.16     0.68  ruido
-------------------------------------------------------------------------
-MEDIA (3)           5.85 ± 0.11      5.91 ± 0.11     +0.07     0.30  ruido
-v3 es mejor contra 0 rivales, peor contra 1 y no se distingue contra 2.
-```
-
-- Semillas 1 a 300: la media de puntos pasa de 5132 a 4843 (-289 puntos, umbral 221). La diferencia es una mejora según el comparador.
-- Semillas 1001 a 1300: la media de puntos pasa de 4892 a 4913 (+21 puntos, umbral 221). La diferencia queda dentro del ruido.
-
-### prompts IA
-
-1. haz que v3 conserve las reglas de v2 y añade la segunda defensa de poder. busca primero el objetivo que tendria inky. al recorrer las pildoras para sue, descarta esa misma y calcula la diferencia entre la distancia de pacman y la de sue. calcula el camino de sue con su ultima direccion. si no puede defender otra pildora con ventaja, usa las salidas que ya tenia v2.
-
-## Sesión 6 (Martes 17 de noviembre) · v4: reservar la ayuda de Sue (45 reglas)
-
-Con v3, Sue podía dejar la persecución en muchos turnos en los que Pac-Man todavía no estaba aprovechando el poder. En v4 conservamos la segunda defensa, pero pasamos a las reglas los fantasmas que Pac-Man se ha comido durante toda la partida. El motor solo devuelve los que se han comido en el último turno, así que acumulamos el dato una vez por turno y lo reiniciamos al comenzar la siguiente partida.
-
-La defensa gana peso a partir de tres fantasmas comidos y llega al máximo con cinco. Una regla nueva rebaja la cobertura cuando todavía se han comido pocos. En el caso de prueba, con el resto de las entradas fijas, Sue pasó de perseguir a cubrir entre el cuarto y el quinto fantasma comido. La curva de v4 pasó por 116270 puntos sin huecos ni empates ganadores.
-
-En la traza se activaron las 45 reglas. Sue eligió cubrir 476 veces en 90 partidas. Por ejemplo, en el turno 587 ya se habían comido cinco fantasmas y Sue tenía 18 pasos de ventaja: cubrir obtuvo 8,77 y perseguir 7,03. La ayuda se usa menos a menudo que en v3.
+Se activaron las 44 reglas. De las 39.226 decisiones, `defender` ganó 3702 veces: 1365 con Pinky, 1177 con Inky y 1160 con Sue. En el turno 579, Pac-Man ya se había comido tres fantasmas. Para Pinky se activaron la R35 y la R36 con grado 1. Salió defender con 9,55 y perseguir se quedó en 5,85.
 
 ### Resultados de v4 frente a v3
 
-**Semillas 1 a 300**
-
-```text
-300 partidas por versión y rival, semillas 1 a 300, comparando fantasmas.
-
-== puntos: v4 frente a v3 (menos es mejor) ==
-rival                        v3               v4         D   2·ET_D
-Basico                1994 ± 52        2072 ± 55       +78      152  ruido
-Intermedio           3000 ± 129       2539 ± 107      -462      336  mejor
-Avanzado             9534 ± 174       9820 ± 179      +286      499  ruido
-------------------------------------------------------------------------
-MEDIA (3)             4843 ± 74        4810 ± 72       -32      207  ruido
-v4 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
-
-== turnos por vida: v4 frente a v3 (menos es mejor) ==
-rival                        v3               v4         D   2·ET_D
-Basico                1130 ± 86         905 ± 78      -225      232  ruido
-Intermedio            3557 ± 60        3728 ± 47      +171      152  peor
-Avanzado              2586 ± 80        2497 ± 78       -89      224  ruido
-------------------------------------------------------------------------
-MEDIA (3)             2424 ± 44        2377 ± 40       -48      119  ruido
-v4 es mejor contra 0 rivales, peor contra 1 y no se distingue contra 2.
-
-== fantasmas comidos: v4 frente a v3 (menos es mejor) ==
-rival                        v3               v4         D   2·ET_D
-Basico              1.94 ± 0.10      2.06 ± 0.10     +0.11     0.27  ruido
-Intermedio          2.73 ± 0.18      2.17 ± 0.16     -0.56     0.48  mejor
-Avanzado           12.77 ± 0.23     12.98 ± 0.23     +0.20     0.65  ruido
-------------------------------------------------------------------------
-MEDIA (3)           5.82 ± 0.10      5.74 ± 0.10     -0.08     0.28  ruido
-v4 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
-```
-
-**Semillas 1001 a 1300**
-
-```text
-300 partidas por versión y rival, semillas 1001 a 1300, comparando fantasmas.
-
-== puntos: v4 frente a v3 (menos es mejor) ==
-rival                        v3               v4         D   2·ET_D
-Basico                2056 ± 51        2131 ± 59       +75      156  ruido
-Intermedio           3009 ± 142       2555 ± 115      -454      365  mejor
-Avanzado             9675 ± 178       9597 ± 185       -78      514  ruido
-------------------------------------------------------------------------
-MEDIA (3)             4913 ± 78        4761 ± 75      -153      217  ruido
-v4 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
-
-== turnos por vida: v4 frente a v3 (menos es mejor) ==
-rival                        v3               v4         D   2·ET_D
-Basico                1183 ± 88         797 ± 72      -387      227  mejor
-Intermedio            3566 ± 58        3685 ± 52      +119      157  ruido
-Avanzado              2697 ± 77        2633 ± 80       -64      222  ruido
-------------------------------------------------------------------------
-MEDIA (3)             2482 ± 44        2372 ± 40      -111      118  ruido
-v4 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
-
-== fantasmas comidos: v4 frente a v3 (menos es mejor) ==
-rival                        v3               v4         D   2·ET_D
-Basico              2.01 ± 0.10      2.19 ± 0.10     +0.18     0.28  ruido
-Intermedio          2.82 ± 0.19      2.17 ± 0.17     -0.65     0.52  mejor
-Avanzado           12.90 ± 0.23     12.69 ± 0.24     -0.21     0.67  ruido
-------------------------------------------------------------------------
-MEDIA (3)           5.91 ± 0.11      5.68 ± 0.10     -0.23     0.30  ruido
-v4 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
-```
-
-- Semillas 1 a 300: la media de puntos pasa de 4843 a 4810 (-32 puntos, umbral 207). La diferencia queda dentro del ruido.
-- Semillas 1001 a 1300: la media de puntos pasa de 4913 a 4761 (-153 puntos, umbral 217). La diferencia queda dentro del ruido.
-
-### Resultados de v4 frente a v2
-
-**Semillas 1 a 300**
-
-```text
-300 partidas por versión y rival, semillas 1 a 300, comparando fantasmas.
-
-== puntos: v4 frente a v2 (menos es mejor) ==
-rival                        v2               v4         D   2·ET_D
-Basico                2095 ± 56        2072 ± 55       -23      157  ruido
-Intermedio           2827 ± 127       2539 ± 107      -288      333  ruido
-Avanzado            10473 ± 202       9820 ± 179      -653      539  mejor
-------------------------------------------------------------------------
-MEDIA (3)             5132 ± 82        4810 ± 72      -321      217  mejor
-v4 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
-
-== turnos por vida: v4 frente a v2 (menos es mejor) ==
-rival                        v2               v4         D   2·ET_D
-Basico                 758 ± 68         905 ± 78      +147      207  ruido
-Intermedio            3598 ± 55        3728 ± 47      +131      145  ruido
-Avanzado              2530 ± 78        2497 ± 78       -33      221  ruido
-------------------------------------------------------------------------
-MEDIA (3)             2295 ± 39        2377 ± 40       +82      112  ruido
-v4 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
-
-== fantasmas comidos: v4 frente a v2 (menos es mejor) ==
-rival                        v2               v4         D   2·ET_D
-Basico              2.12 ± 0.10      2.06 ± 0.10     -0.07     0.28  ruido
-Intermedio          2.42 ± 0.18      2.17 ± 0.16     -0.25     0.49  ruido
-Avanzado           13.96 ± 0.26     12.98 ± 0.23     -0.99     0.70  mejor
-------------------------------------------------------------------------
-MEDIA (3)           6.17 ± 0.11      5.74 ± 0.10     -0.43     0.30  mejor
-v4 es mejor contra 1 rivales, peor contra 0 y no se distingue contra 2.
-```
-
-**Semillas 1001 a 1300**
-
-```text
-300 partidas por versión y rival, semillas 1001 a 1300, comparando fantasmas.
-
-== puntos: v4 frente a v2 (menos es mejor) ==
-rival                        v2               v4         D   2·ET_D
-Basico                2171 ± 60        2131 ± 59       -40      168  ruido
-Intermedio           2624 ± 112       2555 ± 115       -69      320  ruido
-Avanzado             9881 ± 199       9597 ± 185      -284      543  ruido
-------------------------------------------------------------------------
-MEDIA (3)             4892 ± 79        4761 ± 75      -131      218  ruido
-v4 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
-
-== turnos por vida: v4 frente a v2 (menos es mejor) ==
-rival                        v2               v4         D   2·ET_D
-Basico                 808 ± 71         797 ± 72       -11      202  ruido
-Intermedio            3634 ± 54        3685 ± 52       +51      150  ruido
-Avanzado              2505 ± 82        2633 ± 80      +128      229  ruido
-------------------------------------------------------------------------
-MEDIA (3)             2316 ± 40        2372 ± 40       +56      113  ruido
-v4 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
-
-== fantasmas comidos: v4 frente a v2 (menos es mejor) ==
-rival                        v2               v4         D   2·ET_D
-Basico              2.19 ± 0.10      2.19 ± 0.10     -0.00     0.29  ruido
-Intermedio          2.28 ± 0.16      2.17 ± 0.17     -0.11     0.47  ruido
-Avanzado           13.06 ± 0.25     12.69 ± 0.24     -0.37     0.69  ruido
-------------------------------------------------------------------------
-MEDIA (3)           5.85 ± 0.11      5.68 ± 0.10     -0.16     0.29  ruido
-v4 es mejor contra 0 rivales, peor contra 0 y no se distingue contra 3.
-```
-
-- Semillas 1 a 300: la media de puntos pasa de 5132 a 4810 (-321 puntos, umbral 217). La diferencia es una mejora según el comparador.
-- Semillas 1001 a 1300: la media de puntos pasa de 4892 a 4761 (-131 puntos, umbral 218). La diferencia queda dentro del ruido.
-
-
-### prompts IA
-
-1. cambia en v4 solo cuando ayuda sue. en el controlador suma los fantasmas comidos del ultimo turno una vez por tick. reinicia el contador en `preCompute`. añade al fcl un termino que suba desde dos hasta cinco fantasmas comidos. si falta ventaja, pacman esta encima o sue es comestible, deja ganar a las otras acciones.
+| Dato | Rival | v3 | v4 | D | 2·ET_D | Resultado |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Puntos | Básico | 1864 ± 57 | 1813 ± 53 | -51 | 156 | ruido |
+|  | Intermedio | 1945 ± 67 | 2051 ± 85 | +106 | 217 | ruido |
+|  | Avanzado | 8408 ± 165 | 7641 ± 128 | -767 | 418 | mejor |
+|  | **Media** | 4072 ± 63 | 3835 ± 54 | -237 | 165 | mejor |
+| Turnos por vida | Básico | 393 ± 39 | 640 ± 64 | +247 | 149 | peor |
+|  | Intermedio | 3836 ± 36 | 3663 ± 52 | -173 | 127 | mejor |
+|  | Avanzado | 2317 ± 78 | 2610 ± 78 | +292 | 221 | peor |
+|  | **Media** | 2182 ± 31 | 2304 ± 38 | +122 | 99 | peor |
+| Fantasmas comidos | Básico | 1,65 ± 0,09 | 1,67 ± 0,09 | +0,02 | 0,26 | ruido |
+|  | Intermedio | 1,11 ± 0,10 | 1,27 ± 0,13 | +0,17 | 0,32 | ruido |
+|  | Avanzado | 11,32 ± 0,23 | 9,81 ± 0,18 | -1,51 | 0,58 | mejor |
+|  | **Media** | 4,69 ± 0,09 | 4,25 ± 0,08 | -0,44 | 0,24 | mejor |
 
 ### Elección para el concurso
 
-Se elige **v4**. 
+Nos quedamos con la v4 porque es la que menos puntos le deja hacer a Pac-Man: 3835 de media, frente a 4072 con la v3 y 4283 con la v2.  
+Frente a la v3, Pac-Man dura de media 122 turnos más por vida, pero el avanzado se come 1,51 fantasmas menos y hace 767 puntos menos por partida.
+
+---
+
+# Sesión 7 · Reentrega de las misiones
+
+## 16 de diciembre de 2026
+
+Para estas pruebas se ha vuelto a pasar `Comparar` con 300 partidas por versión y rival, las semillas del 1 al 300 y el límite de 4000 turnos. Son 3000 partidas para Pac-Man y 2700 para los fantasmas. Las trazas se han sacado aparte, con 24 partidas contra el básico, el intermedio y el avanzado, de la semilla 5001 a la 5024.
+
+En las tablas se mantiene el formato de las sesiones anteriores. Los puntos son siempre los de Pac-Man. Cuando probamos los fantasmas, lo que nos interesa es que haga menos puntos.
+
+## Una huida que decida algo · Fantasmas v5
+
+En la v4 daba igual que al fantasma le quedaran 5 turnos de comestible o 50. Si se lo podía comer Pac-Man, salía huyendo. En la traza de esta tanda se ve bastante claro: de las 2845 veces que tuvo que decidir estando comestible, huyó las 2845.
+
+Si Pac-Man está en la otra punta del mapa y al fantasma se le va a acabar el tiempo, no tiene mucho sentido que se siga alejando para luego tener que volver. Para probar esto se han cambiado dos reglas en `ghosts-v5.fcl`. Se mantienen las 44 reglas.
+
+- La R8 antes volvía a dar valor a huir. Ahora le da valor a perseguir si Pac-Man está lejos y queda poco tiempo de comestible.
+- La R9 antes bajaba el valor de perseguir siempre que el fantasma fuera comestible. Ahora lo baja si queda bastante tiempo o Pac-Man no está lejos.
+
+### Pruebas
+
+En `ProbarBorrosoGhosts` se ha probado con Blinky. Primero se ha acercado a Pac-Man y luego se ha vuelto a dejar lejos cambiando el tiempo.
+
+| Distancia a Pac-Man | Tiempo comestible | v4 | v5 |
+| ---: | ---: | --- | --- |
+| 90 | 5 | huir | BIEN, perseguir |
+| 12 | 5 | huir | BIEN, huir |
+| 90 | 50 | huir | BIEN, huir |
+
+Con la v5, de las 2503 decisiones estando comestible, en 2434 ganó huir y en 69 perseguir. En una de las partidas, en el turno 452, a Pinky le quedaban 9 turnos y Pac-Man estaba a 107 pasos. La R8 se activó con 0,95 y la R9 con 0,05. Ganó perseguir con 7,71 frente a 5,30 de huir.
+
+### Resultados de v5 frente a v4
+
+| Dato | Rival | v4 | v5 | D | 2·ET_D | Resultado |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Puntos | Básico | 1907 ± 59 | 1914 ± 56 | +8 | 162 | ruido |
+|  | Intermedio | 1974 ± 82 | 2100 ± 91 | +127 | 245 | ruido |
+|  | Avanzado | 7623 ± 138 | 7709 ± 136 | +86 | 387 | ruido |
+|  | **Media** | 3835 ± 57 | 3908 ± 58 | +73 | 162 | ruido |
+| Turnos por vida | Básico | 610 ± 59 | 599 ± 59 | -11 | 166 | ruido |
+|  | Intermedio | 3719 ± 48 | 3738 ± 46 | +19 | 133 | ruido |
+|  | Avanzado | 2656 ± 79 | 2723 ± 79 | +66 | 224 | ruido |
+|  | **Media** | 2328 ± 37 | 2353 ± 36 | +25 | 103 | ruido |
+| Fantasmas comidos | Básico | 1,73 ± 0,10 | 1,77 ± 0,09 | +0,03 | 0,27 | ruido |
+|  | Intermedio | 1,07 ± 0,12 | 1,29 ± 0,13 | +0,22 | 0,36 | ruido |
+|  | Avanzado | 9,87 ± 0,19 | 9,92 ± 0,19 | +0,05 | 0,54 | ruido |
+|  | **Media** | 4,22 ± 0,08 | 4,32 ± 0,08 | +0,10 | 0,23 | ruido |
+
+Aunque ahora hay veces que el fantasma deja de huir, en puntos no se nota una mejora. Pac-Man hace 73 puntos más de media y la diferencia entra dentro del ruido. Entre las dos nos quedamos con la v4. Para la siguiente prueba partimos de la v5 para mantener el cambio de la huida y probar solo la defensa.
+
+## La defensa, cuando toca · Fantasmas v6
+
+En la v5, si Pac-Man se comía dos fantasmas con una Power Pill y uno con otra, ya contaba como tres. Aunque luego pasara el resto de la partida sin comerse ninguno, las reglas de defender seguían teniendo en cuenta esos tres.
+
+En `Ghosts.java` se ha cambiado la cuenta para la v6. Al comerse otra Power Pill se vuelve a empezar de cero. Primero se reinicia y después se suman los fantasmas de ese turno, por si se come alguno a la vez que la píldora. La cuenta se actualiza una sola vez por turno, aunque les toque moverse a varios fantasmas.
+
+El otro problema se ve probando con Inky. Si Pac-Man se alejaba un solo paso, de 17 a 18, defender pasaba de 0,997 a 9,550. En `ghosts-v6.fcl` se parte de las 44 reglas de la v5 y se han cambiado estos valores:
+
+| Qué se mira | v5 | v6 |
+| --- | --- | --- |
+| `distanciaGuardia`: si el fantasma tiene espacio para ir a defender | de 7 a 8 pasos | de 7 a 16 |
+| `sinContacto`: si Pac-Man se ha alejado del fantasma | de 17 a 18 | de 12 a 24 |
+| `distPoder`: si Pac-Man está cerca de la Power Pill asignada | de 23 a 25 | de 16 a 32 |
+
+Por ejemplo, si Pac-Man está a 24 pasos de la Power Pill, ahora `amenazado` y `tranquilo` valen 0,5 cada uno. Entre 12 y 16 pasos de distancia al fantasma también se solapan los otros dos cambios.
+
+### Pruebas y curva de 0 a 40 pasos
+
+En `ProbarBorrosoGhosts` se ha dejado a Inky con una Power Pill asignada. Pac-Man está a 20 pasos de la píldora, se ha comido tres fantasmas y el desvío de Inky es de 2 pasos. Solo se cambia `distPacman` de uno en uno. En la tabla se han juntado las filas que salen iguales.
+
+| Pasos a Pac-Man | Defender v5 | Gana v5 | Defender v6 | Gana v6 |
+| ---: | ---: | --- | ---: | --- |
+| 0 a 7 | 0,997 | perseguir | 0,997 | perseguir |
+| 8 | 0,997 | perseguir | 1,519 | perseguir |
+| 9 | 0,997 | perseguir | 1,979 | perseguir |
+| 10 a 14 | 0,997 | perseguir | 2,089 | perseguir |
+| 15 | 0,997 | interceptar | 2,089 | interceptar |
+| 16 | 0,997 | interceptar | 2,415 | interceptar |
+| 17 | 0,997 | interceptar | 2,746 | interceptar |
+| 18 | 9,550 | defender | 3,096 | interceptar |
+| 19 | 9,550 | defender | 3,486 | interceptar |
+| 20 | 9,550 | defender | 3,948 | interceptar |
+| 21 | 9,550 | defender | 4,536 | interceptar |
+| 22 | 9,550 | defender | 5,364 | interceptar |
+| 23 | 9,550 | defender | 6,715 | interceptar |
+| 24 a 40 | 9,550 | defender | 9,550 | defender |
+
+A 18 pasos la v5 defiende y la v6 sigue cortando el paso. A 24 las dos defienden. En la v6, dejando todo igual y volviendo a poner la cuenta a cero, Inky vuelve a interceptar. Los cuatro casos dieron BIEN.
+
+En la traza de la v5 ganó defender 3563 veces de 37.951 decisiones. En la v6 ganó 879 de 36.165. También se comprobó la cuenta con lo que pasaba en partida. En 171 ocasiones Pac-Man cogió otra Power Pill cuando ya se había comido algún fantasma con la anterior. La cuenta de la v6 coincidió con la del motor al revisar las capturas desde cada píldora.
+
+En el turno 230 de una de las partidas, Pinky tenía una píldora asignada, Pac-Man estaba a 67 pasos y ya se había comido tres fantasmas con la última Power Pill. Las R35 y R36 se activaron con grado 1. Ganó defender con 9,55 frente a 5,82 de perseguir. En la v6 también se mantuvo el cambio de la huida: estando comestibles huyeron 2981 veces y persiguieron 87.
+
+### Resultados de v6 frente a v5
+
+| Dato | Rival | v5 | v6 | D | 2·ET_D | Resultado |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Puntos | Básico | 1914 ± 56 | 1854 ± 56 | -61 | 159 | ruido |
+|  | Intermedio | 2100 ± 91 | 1939 ± 71 | -162 | 231 | ruido |
+|  | Avanzado | 7709 ± 136 | 8081 ± 166 | +372 | 429 | ruido |
+|  | **Media** | 3908 ± 58 | 3958 ± 63 | +50 | 171 | ruido |
+| Turnos por vida | Básico | 599 ± 59 | 529 ± 54 | -70 | 159 | ruido |
+|  | Intermedio | 3738 ± 46 | 3699 ± 50 | -39 | 135 | ruido |
+|  | Avanzado | 2723 ± 79 | 2328 ± 80 | -394 | 224 | mejor |
+|  | **Media** | 2353 ± 36 | 2185 ± 36 | -168 | 102 | mejor |
+| Fantasmas comidos | Básico | 1,77 ± 0,09 | 1,73 ± 0,10 | -0,03 | 0,27 | ruido |
+|  | Intermedio | 1,29 ± 0,13 | 1,07 ± 0,11 | -0,22 | 0,34 | ruido |
+|  | Avanzado | 9,92 ± 0,19 | 10,89 ± 0,23 | +0,97 | 0,59 | peor |
+|  | **Media** | 4,32 ± 0,08 | 4,56 ± 0,09 | +0,24 | 0,25 | ruido |
+
+Con la v6 Pac-Man dura 168 turnos menos por vida de media. Contra el avanzado se nota más, pero también se come casi un fantasma más por partida y acaba haciendo más puntos. La diferencia de puntos entra dentro del ruido.
+
+Para los fantasmas seguimos con la v4. En esta tanda es la que menos puntos deja hacer de media (3835 frente a 3908 y 3958). Las dos pruebas nuevas cambian cuándo huyen y cuándo defienden, pero ninguna demuestra una mejora en puntos.
+
+## Un diario que cuente los ficheros
+
+La explicación y las tres comparaciones están en las sesiones 4, 5 y 6 de la reentrega. Para comprobarlas se han usado los FCL de las carpetas de cada versión, que son los que carga el controlador.
+
+| Sesión | Comparación | Qué se ve en el fichero y en la prueba |
+| --- | --- | --- |
+| 4 | v2 frente a v1 | De 38 reglas se pasa a 24. Blinky huye o persigue según el tiempo que le queda de comestible. |
+| 5 | v3 frente a v2 | Hay 34 reglas. Pinky e Inky pueden interceptar. En el caso de Pinky se ve el cambio al pasar de 10 a 11 pasos de desvío. |
+| 6 | v4 frente a v3 | Hay 44 reglas. Se añade defender. Inky cambia de interceptar a defender al pasar de dos a tres fantasmas comidos. |
+
+Las tres tablas usan las semillas del 1 al 300. La elección de la v4 está al final de la sesión 6. La v4 se ha vuelto a probar para compararla con la v5 y la v6, por eso algunas cifras por rival cambian respecto a la sesión 6.
+
+
+Para ver las pruebas y el uso de IA de esta sesión, consultar el diario completo en [diario.md](diario.md).

@@ -1,5 +1,7 @@
 package es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.v2MsPacMan;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import es.ucm.fdi.ici.Action;
 import es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.MaxActionSelector;
 import es.ucm.fdi.ici.fuzzy.FuzzyEngine;
@@ -21,7 +23,9 @@ public class MsPacManv2 extends PacmanController {
         setName("MsPacMan GIRM_OGA_LIN_LING");
         setTeam("GIRM_OGA_LIN_LING");
         Action[] acciones = { new ComerAction(), new HuirAction(), new IrAPPillAction(), new PerseguirAction() };
-        motor = new FuzzyEngine("MSPACMAN", FCL_PATH + ficheroFcl, "MsPacMan", new MaxActionSelector(acciones));
+        Path ruta = Path.of(FCL_PATH, ficheroFcl);
+        if (!Files.isRegularFile(ruta)) ruta = Path.of("Practica4").resolve(ruta);
+        motor = new FuzzyEngine("MSPACMAN", ruta.toString(), "MsPacMan", new MaxActionSelector(acciones));
     }
 
     public FuzzyEngine getMotor() { return motor; }

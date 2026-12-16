@@ -15,6 +15,7 @@ import es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.ghosts.Ghosts;
 import es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.mspacman.MsPacMan;
 import es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.v1MsPacMan.MsPacManv1;
 import es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.v2MsPacMan.MsPacManv2;
+import es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.v3MsPacMan.MsPacManv3;
 import pacman.controllers.GhostController;
 import pacman.controllers.PacmanController;
 import pacman.game.Game;
@@ -29,7 +30,7 @@ import pacman.game.util.Stats;
  */
 public class Comparar {
 
-    static final boolean COMPARO_FANTASMAS = true;  // false: vuestras Ms. Pac-Man contra RIVALES_FANTASMAS
+    static boolean COMPARO_FANTASMAS = true;  // false: vuestras Ms. Pac-Man contra RIVALES_FANTASMAS
                                                      // true:  vuestros fantasmas contra RIVALES_PACMANS
 
     // ---- 1. Vuestras versiones, en orden: cada una contra la anterior -------
@@ -45,12 +46,17 @@ public class Comparar {
         MIS_PACMANS.put("v1", () -> new MsPacManv1("mspacman-v1.fcl"));     // con la píldora de poder
         MIS_PACMANS.put("v2", () -> new MsPacManv2("mspacman-v2.fcl"));     // táctica de PPill y limpieza de laberinto
 
+        MIS_PACMANS.put("v3", MsPacManv3::new);
+
         MIS_FANTASMAS.put("v0", () -> new Ghosts("ghosts-v0.fcl"));       // perseguir o huir
         MIS_FANTASMAS.put("v1", () -> new Ghosts("ghosts-v1.fcl"));       // con la píldora de poder
 
         MIS_FANTASMAS.put("v2", () -> new Ghosts("ghosts-v2.fcl"));
         MIS_FANTASMAS.put("v3", () -> new Ghosts("ghosts-v3.fcl"));
         MIS_FANTASMAS.put("v4", () -> new Ghosts("ghosts-v4.fcl"));
+
+        MIS_FANTASMAS.put("v5", () -> new Ghosts("ghosts-v5.fcl"));
+        MIS_FANTASMAS.put("v6", () -> new Ghosts("ghosts-v6.fcl"));
 
         // Si queréis más rivales, aquí, y desde el principio: los mismos para todas las versiones.
         // RIVALES_FANTASMAS.put("P3 nuestros", es.ucm.fdi.ici.c2627.practica3.GIRM_OGA_LIN_LING.Ghosts::new);
@@ -64,7 +70,7 @@ public class Comparar {
     static final int PARTIDAS = 300;          // por versión y rival; no lo cambiéis entre versiones
     static final long SEMILLA = 1;            // la partida i usa la semilla SEMILLA + i
     static final int LIMITE_TURNOS = 4000;    // el mismo que el Executor
-    static final int HILOS = 2;
+    static final int HILOS = Math.max(1, Integer.getInteger("hilos", 2));
     static final AtomicInteger hechas = new AtomicInteger();   // para ir viendo el progreso
 
     public static void main(String[] args) throws Exception {
@@ -77,7 +83,17 @@ public class Comparar {
             }
         });
 
-        List<String> versiones = new ArrayList<>(COMPARO_FANTASMAS ? MIS_FANTASMAS.keySet() : MIS_PACMANS.keySet());
+        // sin argumentos se usa el valor de arriba. con "diario" se repiten las sesiones 4 a 6
+        String modo = args.length == 0 ? (COMPARO_FANTASMAS ? "fantasmas" : "pacman") : args[0];
+        List<String> versiones;
+        switch (modo) {
+            case "pacman": versiones = List.of("v2", "v3"); break;
+            case "fantasmas": versiones = List.of("v4", "v5", "v6"); break;
+            case "diario": versiones = List.of("v1", "v2", "v3", "v4"); break;
+            case "todas": versiones = new ArrayList<>(COMPARO_FANTASMAS ? MIS_FANTASMAS.keySet() : MIS_PACMANS.keySet()); break;
+            default: throw new IllegalArgumentException("usa pacman, fantasmas, diario o todas");
+        }
+        if (!modo.equals("todas")) COMPARO_FANTASMAS = !modo.equals("pacman");
         List<String> rivales = new ArrayList<>(COMPARO_FANTASMAS ? RIVALES_PACMANS.keySet() : RIVALES_FANTASMAS.keySet());
 
         // Se reparte el trabajo en bloques de 25 partidas, cada bloque con sus propios controladores

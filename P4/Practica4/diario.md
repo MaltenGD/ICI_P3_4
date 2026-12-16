@@ -452,3 +452,208 @@ También usamos la IA para preparar el código de los fantasmas, repetir las pru
 
 - **Ms. Pac-Man:** Se envía **v2** (mspacman-v2.fcl) porque supera a v0 (+1.487 pts) y a v1 (+853 pts) al gestionar el acoso múltiple y racionar las Power Pills.
 - **Ghosts:** Se envía **v4** (ghosts-v4.fcl). Es la que menos puntos le deja hacer a Pac-Man (3835 de media) y con la que menos fantasmas se come (4,25 por partida).
+
+---
+
+# Sesión 7 · Reentrega de las misiones
+
+## 16 de diciembre de 2026
+
+Para estas pruebas se ha vuelto a pasar `Comparar` con 300 partidas por versión y rival, las semillas del 1 al 300 y el límite de 4000 turnos. Son 3000 partidas para Pac-Man y 2700 para los fantasmas. Las trazas se han sacado aparte, con 24 partidas contra el básico, el intermedio y el avanzado, de la semilla 5001 a la 5024.
+
+En las tablas se mantiene el formato de las sesiones anteriores. Los puntos son siempre los de Pac-Man. Cuando probamos los fantasmas, lo que nos interesa es que haga menos puntos.
+
+## Una ventaja que mida la carrera · Pac-Man v3
+
+En la v2, si Pac-Man tenía una Power Pill a 20 pasos y un fantasma a 10 por detrás, salía que llevaba 10 pasos de desventaja. Y claro, si el fantasma viene por detrás, para llegar a la píldora tiene que recorrer esos 10 pasos y los otros 20 que le quedan a Pac-Man.
+
+El fallo estaba en `MsPacManInputV2`. Hacíamos `peligro - ppill`, o sea, usábamos la distancia del fantasma a Pac-Man cuando lo que nos interesaba era la distancia del fantasma a la píldora. En `MsPacManInputV3` se busca primero la Power Pill más cercana y se mira cuánto tarda cada fantasma en llegar a esa misma píldora. Se tiene en cuenta por dónde venía cada uno, ya que no puede dar media vuelta. Los que están en la cárcel o son comestibles no cuentan.
+
+Nos quedamos con el que llega antes y le restamos lo que tarda Pac-Man. También se ha cambiado `IrAPPillAction` porque podía pasar que se hiciera el cálculo para una píldora y luego Pac-Man se fuese a por otra por estar más aislada.
+
+En `mspacman-v3.fcl` se ha ajustado la ventaja. Si llegan a la vez ya se considera desventaja, con 4 pasos a favor la carrera está ajustada y con 8 ya hay ventaja clara. Se ha cambiado la R8 para que también pueda ir a por la píldora si el fantasma está encima pero llega después. Se ha quitado la R10 porque la R8 ya cubría ese caso. Quedan 21 reglas.
+
+### Pruebas
+
+En `ProbarBorroso` se puso a Pac-Man en el mismo sitio en las dos pruebas. Solo se cambió de dónde venía Blinky. Los 8 casos anteriores dieron BIEN tanto con la v2 como con la v3.
+
+| Caso | Pasos de Pac-Man a la píldora | Pasos de Blinky a la píldora | Cálculo v2 | Cálculo v3 | Resultado v3 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Blinky 10 pasos por detrás | 20 | 30 | −10 | +10 | BIEN, ir a por la Power Pill |
+| Blinky a 30 pasos de Pac-Man pero a 10 de la píldora | 20 | 10 | +10 | −10 | BIEN, huir |
+
+Con `ComprobarTrazaPacMan` se ha mirado también qué pasa en partida. En los ejemplos de la tabla había una Power Pill disponible.
+
+| Regla | Veces que se activó en total | Semilla y turno del ejemplo | Grado | Acción que ganó |
+| --- | ---: | --- | ---: | --- |
+| R2 | 6946 | 5001, turno 95 | 0,200 | huir |
+| R4 | 7214 | 5001, turno 92 | 0,933 | huir |
+| R8 | 3404 | 5001, turno 201 | 0,067 | ir a por la Power Pill |
+| R9 | 16 | 5021, turno 362 | 0,067 | huir |
+
+La R9 se activó pocas veces. En el turno 362, por ejemplo, Pac-Man tenía la píldora a 34 pasos y llevaba 6 de ventaja, pero el fantasma estaba a 18. Aunque se activó la R9, ganó huir con 6,54 frente a 5,25 de ir a por la píldora.
+
+### Resultados de v3 frente a v2
+
+| Dato | Rival | v2 | v3 | D | 2·ET_D | Resultado |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Puntos | Random | 4832 ± 129 | 4863 ± 137 | +31 | 376 | ruido |
+|  | Aggressive | 3711 ± 128 | 3768 ± 140 | +58 | 380 | ruido |
+|  | Básico | 2776 ± 83 | 2810 ± 84 | +34 | 237 | ruido |
+|  | Intermedio | 2339 ± 85 | 2585 ± 81 | +246 | 234 | mejor |
+|  | Avanzado | 1978 ± 57 | 2062 ± 55 | +84 | 158 | ruido |
+|  | **Media** | 3127 ± 45 | 3218 ± 47 | +91 | 130 | ruido |
+| Turnos por vida | Random | 751 ± 26 | 765 ± 34 | +13 | 86 | ruido |
+|  | Aggressive | 991 ± 77 | 921 ± 76 | -70 | 216 | ruido |
+|  | Básico | 358 ± 11 | 338 ± 9 | -19 | 29 | ruido |
+|  | Intermedio | 268 ± 8 | 271 ± 14 | +2 | 32 | ruido |
+|  | Avanzado | 341 ± 26 | 402 ± 36 | +61 | 89 | ruido |
+|  | **Media** | 542 ± 17 | 539 ± 18 | -2 | 51 | ruido |
+| Fantasmas comidos | Random | 6,12 ± 0,18 | 6,30 ± 0,20 | +0,18 | 0,54 | ruido |
+|  | Aggressive | 4,40 ± 0,17 | 4,54 ± 0,19 | +0,13 | 0,52 | ruido |
+|  | Básico | 3,34 ± 0,14 | 3,48 ± 0,14 | +0,14 | 0,39 | ruido |
+|  | Intermedio | 2,64 ± 0,14 | 3,21 ± 0,14 | +0,57 | 0,39 | mejor |
+|  | Avanzado | 2,15 ± 0,11 | 2,31 ± 0,10 | +0,16 | 0,30 | ruido |
+|  | **Media** | 3,73 ± 0,07 | 3,97 ± 0,07 | +0,24 | 0,19 | mejor |
+
+Para la reentrega nos quedamos con la v3 porque resuelve las dos carreras y contra el intermedio sube 246 puntos. En la media sube 91, pero el margen es de 130, así que no podemos decir que haya mejorado en general.
+
+
+#### Prompts por misión
+
+1. mira cómo se calcula `ventajaPPill` en la v2. si tengo un fantasma 10 pasos detrás y la power pill está 20 pasos delante, ¿por qué me sale que pierdo la carrera por 10? antes de cambiar nada dime qué está restando y qué tendría que restar.
+
+2. vale, crea `MsPacManInputV3` y busca primero la power pill más cercana a pacman. recorre los fantasmas que no estén en la cárcel ni sean comestibles y calcula cuánto tarda cada uno en llegar a esa misma píldora teniendo en cuenta su último movimiento. al que llegue antes réstale los pasos de pacman. pásale esa misma píldora a `IrAPPillAction`, que si luego elige otra el cálculo no sirve.
+
+3. ahora adapta el fcl de la v2 a esos valores y quita la R10, que la R8 ya cubre ese caso. prueba el ejemplo de antes y luego pon el fantasma a 30 pasos de pacman pero a 10 de la píldora. mira qué acción gana en cada caso, comprueba en partida las R2, R4, R8 y R9 y compara la v3 con la v2 contra los cinco rivales.
+
+
+## Una huida que decida algo · Fantasmas v5
+
+En la v4 daba igual que al fantasma le quedaran 5 turnos de comestible o 50. Si se lo podía comer Pac-Man, salía huyendo. En la traza de esta tanda se ve bastante claro: de las 2845 veces que tuvo que decidir estando comestible, huyó las 2845.
+
+Si Pac-Man está en la otra punta del mapa y al fantasma se le va a acabar el tiempo, no tiene mucho sentido que se siga alejando para luego tener que volver. Para probar esto se han cambiado dos reglas en `ghosts-v5.fcl`. Se mantienen las 44 reglas.
+
+- La R8 antes volvía a dar valor a huir. Ahora le da valor a perseguir si Pac-Man está lejos y queda poco tiempo de comestible.
+- La R9 antes bajaba el valor de perseguir siempre que el fantasma fuera comestible. Ahora lo baja si queda bastante tiempo o Pac-Man no está lejos.
+
+### Pruebas
+
+En `ProbarBorrosoGhosts` se ha probado con Blinky. Primero se ha acercado a Pac-Man y luego se ha vuelto a dejar lejos cambiando el tiempo.
+
+| Distancia a Pac-Man | Tiempo comestible | v4 | v5 |
+| ---: | ---: | --- | --- |
+| 90 | 5 | huir | BIEN, perseguir |
+| 12 | 5 | huir | BIEN, huir |
+| 90 | 50 | huir | BIEN, huir |
+
+Con la v5, de las 2503 decisiones estando comestible, en 2434 ganó huir y en 69 perseguir. En una de las partidas, en el turno 452, a Pinky le quedaban 9 turnos y Pac-Man estaba a 107 pasos. La R8 se activó con 0,95 y la R9 con 0,05. Ganó perseguir con 7,71 frente a 5,30 de huir.
+
+### Resultados de v5 frente a v4
+
+| Dato | Rival | v4 | v5 | D | 2·ET_D | Resultado |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Puntos | Básico | 1907 ± 59 | 1914 ± 56 | +8 | 162 | ruido |
+|  | Intermedio | 1974 ± 82 | 2100 ± 91 | +127 | 245 | ruido |
+|  | Avanzado | 7623 ± 138 | 7709 ± 136 | +86 | 387 | ruido |
+|  | **Media** | 3835 ± 57 | 3908 ± 58 | +73 | 162 | ruido |
+| Turnos por vida | Básico | 610 ± 59 | 599 ± 59 | -11 | 166 | ruido |
+|  | Intermedio | 3719 ± 48 | 3738 ± 46 | +19 | 133 | ruido |
+|  | Avanzado | 2656 ± 79 | 2723 ± 79 | +66 | 224 | ruido |
+|  | **Media** | 2328 ± 37 | 2353 ± 36 | +25 | 103 | ruido |
+| Fantasmas comidos | Básico | 1,73 ± 0,10 | 1,77 ± 0,09 | +0,03 | 0,27 | ruido |
+|  | Intermedio | 1,07 ± 0,12 | 1,29 ± 0,13 | +0,22 | 0,36 | ruido |
+|  | Avanzado | 9,87 ± 0,19 | 9,92 ± 0,19 | +0,05 | 0,54 | ruido |
+|  | **Media** | 4,22 ± 0,08 | 4,32 ± 0,08 | +0,10 | 0,23 | ruido |
+
+Aunque ahora hay veces que el fantasma deja de huir, en puntos no se nota una mejora. Pac-Man hace 73 puntos más de media y la diferencia entra dentro del ruido. Entre las dos nos quedamos con la v4. Para la siguiente prueba partimos de la v5 para mantener el cambio de la huida y probar solo la defensa.
+
+#### Prompts por misión
+
+1. mira la traza de la v4 y cuenta cuántas veces decide un fantasma estando comestible y cuántas de esas veces gana huir. si le quedan 5 turnos y pacman está a 90 pasos, ¿qué regla hace que siga huyendo?
+
+2. para la v5 prueba a cambiar la R8 para que vuelva a perseguir si le queda poco tiempo y pacman está lejos. revisa también la R9, porque si sigue bajando el valor de perseguir siempre que sea comestible, una regla le va a quitar lo que le da la otra. deja la defensa como está en la v4.
+
+3. prueba con blinky a 90 pasos y 5 turnos de comestible. luego acerca a pacman a 12 pasos sin tocar el tiempo. por último vuelve a ponerlo a 90 y cambia el tiempo a 50. saca por separado las veces que gana cada acción estando comestible y compara la v5 con la v4 contra los tres pacman.
+
+## La defensa, cuando toca · Fantasmas v6
+
+En la v5, si Pac-Man se comía dos fantasmas con una Power Pill y uno con otra, ya contaba como tres. Aunque luego pasara el resto de la partida sin comerse ninguno, las reglas de defender seguían teniendo en cuenta esos tres.
+
+En `Ghosts.java` se ha cambiado la cuenta para la v6. Al comerse otra Power Pill se vuelve a empezar de cero. Primero se reinicia y después se suman los fantasmas de ese turno, por si se come alguno a la vez que la píldora. La cuenta se actualiza una sola vez por turno, aunque les toque moverse a varios fantasmas.
+
+El otro problema se ve probando con Inky. Si Pac-Man se alejaba un solo paso, de 17 a 18, defender pasaba de 0,997 a 9,550. En `ghosts-v6.fcl` se parte de las 44 reglas de la v5 y se han cambiado estos valores:
+
+| Qué se mira | v5 | v6 |
+| --- | --- | --- |
+| `distanciaGuardia`: si el fantasma tiene espacio para ir a defender | de 7 a 8 pasos | de 7 a 16 |
+| `sinContacto`: si Pac-Man se ha alejado del fantasma | de 17 a 18 | de 12 a 24 |
+| `distPoder`: si Pac-Man está cerca de la Power Pill asignada | de 23 a 25 | de 16 a 32 |
+
+Por ejemplo, si Pac-Man está a 24 pasos de la Power Pill, ahora `amenazado` y `tranquilo` valen 0,5 cada uno. Entre 12 y 16 pasos de distancia al fantasma también se solapan los otros dos cambios.
+
+### Pruebas y curva de 0 a 40 pasos
+
+En `ProbarBorrosoGhosts` se ha dejado a Inky con una Power Pill asignada. Pac-Man está a 20 pasos de la píldora, se ha comido tres fantasmas y el desvío de Inky es de 2 pasos. Solo se cambia `distPacman` de uno en uno. En la tabla se han juntado las filas que salen iguales.
+
+| Pasos a Pac-Man | Defender v5 | Gana v5 | Defender v6 | Gana v6 |
+| ---: | ---: | --- | ---: | --- |
+| 0 a 7 | 0,997 | perseguir | 0,997 | perseguir |
+| 8 | 0,997 | perseguir | 1,519 | perseguir |
+| 9 | 0,997 | perseguir | 1,979 | perseguir |
+| 10 a 14 | 0,997 | perseguir | 2,089 | perseguir |
+| 15 | 0,997 | interceptar | 2,089 | interceptar |
+| 16 | 0,997 | interceptar | 2,415 | interceptar |
+| 17 | 0,997 | interceptar | 2,746 | interceptar |
+| 18 | 9,550 | defender | 3,096 | interceptar |
+| 19 | 9,550 | defender | 3,486 | interceptar |
+| 20 | 9,550 | defender | 3,948 | interceptar |
+| 21 | 9,550 | defender | 4,536 | interceptar |
+| 22 | 9,550 | defender | 5,364 | interceptar |
+| 23 | 9,550 | defender | 6,715 | interceptar |
+| 24 a 40 | 9,550 | defender | 9,550 | defender |
+
+A 18 pasos la v5 defiende y la v6 sigue cortando el paso. A 24 las dos defienden. En la v6, dejando todo igual y volviendo a poner la cuenta a cero, Inky vuelve a interceptar. Los cuatro casos dieron BIEN.
+
+En la traza de la v5 ganó defender 3563 veces de 37.951 decisiones. En la v6 ganó 879 de 36.165. También se comprobó la cuenta con lo que pasaba en partida. En 171 ocasiones Pac-Man cogió otra Power Pill cuando ya se había comido algún fantasma con la anterior. La cuenta de la v6 coincidió con la del motor al revisar las capturas desde cada píldora.
+
+En el turno 230 de una de las partidas, Pinky tenía una píldora asignada, Pac-Man estaba a 67 pasos y ya se había comido tres fantasmas con la última Power Pill. Las R35 y R36 se activaron con grado 1. Ganó defender con 9,55 frente a 5,82 de perseguir. En la v6 también se mantuvo el cambio de la huida: estando comestibles huyeron 2981 veces y persiguieron 87.
+
+### Resultados de v6 frente a v5
+
+| Dato | Rival | v5 | v6 | D | 2·ET_D | Resultado |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Puntos | Básico | 1914 ± 56 | 1854 ± 56 | -61 | 159 | ruido |
+|  | Intermedio | 2100 ± 91 | 1939 ± 71 | -162 | 231 | ruido |
+|  | Avanzado | 7709 ± 136 | 8081 ± 166 | +372 | 429 | ruido |
+|  | **Media** | 3908 ± 58 | 3958 ± 63 | +50 | 171 | ruido |
+| Turnos por vida | Básico | 599 ± 59 | 529 ± 54 | -70 | 159 | ruido |
+|  | Intermedio | 3738 ± 46 | 3699 ± 50 | -39 | 135 | ruido |
+|  | Avanzado | 2723 ± 79 | 2328 ± 80 | -394 | 224 | mejor |
+|  | **Media** | 2353 ± 36 | 2185 ± 36 | -168 | 102 | mejor |
+| Fantasmas comidos | Básico | 1,77 ± 0,09 | 1,73 ± 0,10 | -0,03 | 0,27 | ruido |
+|  | Intermedio | 1,29 ± 0,13 | 1,07 ± 0,11 | -0,22 | 0,34 | ruido |
+|  | Avanzado | 9,92 ± 0,19 | 10,89 ± 0,23 | +0,97 | 0,59 | peor |
+|  | **Media** | 4,32 ± 0,08 | 4,56 ± 0,09 | +0,24 | 0,25 | ruido |
+
+Con la v6 Pac-Man dura 168 turnos menos por vida de media. Contra el avanzado se nota más, pero también se come casi un fantasma más por partida y acaba haciendo más puntos. La diferencia de puntos entra dentro del ruido.
+
+Para los fantasmas seguimos con la v4. En esta tanda es la que menos puntos deja hacer de media (3835 frente a 3908 y 3958). Las dos pruebas nuevas cambian cuándo huyen y cuándo defienden, pero ninguna demuestra una mejora en puntos.
+
+
+#### Prompts por misión
+
+1. revisa dónde se reinicia `comidos` en la v5. si pacman se come dos fantasmas con una power pill y uno con la siguiente, en la v6 quiero que cuente uno. reinicia al coger la píldora y después suma las capturas del turno, por si se come un fantasma a la vez. cuidado con sumarlo cuatro veces al recorrer los fantasmas.
+
+2. ahora mira por qué inky pasa de interceptar a defender con solo alejar a pacman de 17 a 18 pasos. parte del fcl de la v5 y haz que `distanciaGuardia` y `sinContacto` suban poco a poco y se solapen. haz lo mismo con `amenazado` y `tranquilo` en `distPoder`. mantén el cambio de la huida.
+
+3. deja a inky con una power pill asignada, tres fantasmas comidos y un desvío de 2. pon a pacman a 20 pasos de la píldora y cambia solo su distancia a inky de 0 a 40. enséñame una al lado de la otra las salidas de la v5 y la v6. luego mira cuántas veces gana defender en partida y si al defender menos el avanzado se come más fantasmas.
+
+
+## Un diario que cuente los ficheros
+
+La explicación y las tres comparaciones están en las sesiones 4, 5 y 6 de la reentrega.
+
+## La IA, declarada
+
+Se ha completado la declaración de los prompts en todos los apartados de la reentrega.

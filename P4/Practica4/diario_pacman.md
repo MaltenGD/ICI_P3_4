@@ -202,4 +202,72 @@ El cambio ha merecido la pena: al no malgastar las píldoras a lo tonto, Pac-Man
 
 ### Elección para el concurso
 
-Se elige **v2**. 
+Se elige **v2**.
+
+---
+
+# Sesión 7 · Reentrega de las misiones
+
+## 16 de diciembre de 2026
+
+Para estas pruebas se ha vuelto a pasar `Comparar` con 300 partidas por versión y rival, las semillas del 1 al 300 y el límite de 4000 turnos. Son 3000 partidas para Pac-Man y 2700 para los fantasmas. Las trazas se han sacado aparte, con 24 partidas contra el básico, el intermedio y el avanzado, de la semilla 5001 a la 5024.
+
+En las tablas se mantiene el formato de las sesiones anteriores. Los puntos son siempre los de Pac-Man. Cuando probamos los fantasmas, lo que nos interesa es que haga menos puntos.
+
+## Una ventaja que mida la carrera · Pac-Man v3
+
+En la v2, si Pac-Man tenía una Power Pill a 20 pasos y un fantasma a 10 por detrás, salía que llevaba 10 pasos de desventaja. Y claro, si el fantasma viene por detrás, para llegar a la píldora tiene que recorrer esos 10 pasos y los otros 20 que le quedan a Pac-Man.
+
+El fallo estaba en `MsPacManInputV2`. Hacíamos `peligro - ppill`, o sea, usábamos la distancia del fantasma a Pac-Man cuando lo que nos interesaba era la distancia del fantasma a la píldora. En `MsPacManInputV3` se busca primero la Power Pill más cercana y se mira cuánto tarda cada fantasma en llegar a esa misma píldora. Se tiene en cuenta por dónde venía cada uno, ya que no puede dar media vuelta. Los que están en la cárcel o son comestibles no cuentan.
+
+Nos quedamos con el que llega antes y le restamos lo que tarda Pac-Man. También se ha cambiado `IrAPPillAction` porque podía pasar que se hiciera el cálculo para una píldora y luego Pac-Man se fuese a por otra por estar más aislada.
+
+En `mspacman-v3.fcl` se ha ajustado la ventaja. Si llegan a la vez ya se considera desventaja, con 4 pasos a favor la carrera está ajustada y con 8 ya hay ventaja clara. Se ha cambiado la R8 para que también pueda ir a por la píldora si el fantasma está encima pero llega después. Se ha quitado la R10 porque la R8 ya cubría ese caso. Quedan 21 reglas.
+
+### Pruebas
+
+En `ProbarBorroso` se puso a Pac-Man en el mismo sitio en las dos pruebas. Solo se cambió de dónde venía Blinky. Los 8 casos anteriores dieron BIEN tanto con la v2 como con la v3.
+
+| Caso | Pasos de Pac-Man a la píldora | Pasos de Blinky a la píldora | Cálculo v2 | Cálculo v3 | Resultado v3 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Blinky 10 pasos por detrás | 20 | 30 | −10 | +10 | BIEN, ir a por la Power Pill |
+| Blinky a 30 pasos de Pac-Man pero a 10 de la píldora | 20 | 10 | +10 | −10 | BIEN, huir |
+
+Con `ComprobarTrazaPacMan` se ha mirado también qué pasa en partida. En los ejemplos de la tabla había una Power Pill disponible.
+
+| Regla | Veces que se activó en total | Semilla y turno del ejemplo | Grado | Acción que ganó |
+| --- | ---: | --- | ---: | --- |
+| R2 | 6946 | 5001, turno 95 | 0,200 | huir |
+| R4 | 7214 | 5001, turno 92 | 0,933 | huir |
+| R8 | 3404 | 5001, turno 201 | 0,067 | ir a por la Power Pill |
+| R9 | 16 | 5021, turno 362 | 0,067 | huir |
+
+La R9 se activó pocas veces. En el turno 362, por ejemplo, Pac-Man tenía la píldora a 34 pasos y llevaba 6 de ventaja, pero el fantasma estaba a 18. Aunque se activó la R9, ganó huir con 6,54 frente a 5,25 de ir a por la píldora.
+
+### Resultados de v3 frente a v2
+
+| Dato | Rival | v2 | v3 | D | 2·ET_D | Resultado |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Puntos | Random | 4832 ± 129 | 4863 ± 137 | +31 | 376 | ruido |
+|  | Aggressive | 3711 ± 128 | 3768 ± 140 | +58 | 380 | ruido |
+|  | Básico | 2776 ± 83 | 2810 ± 84 | +34 | 237 | ruido |
+|  | Intermedio | 2339 ± 85 | 2585 ± 81 | +246 | 234 | mejor |
+|  | Avanzado | 1978 ± 57 | 2062 ± 55 | +84 | 158 | ruido |
+|  | **Media** | 3127 ± 45 | 3218 ± 47 | +91 | 130 | ruido |
+| Turnos por vida | Random | 751 ± 26 | 765 ± 34 | +13 | 86 | ruido |
+|  | Aggressive | 991 ± 77 | 921 ± 76 | -70 | 216 | ruido |
+|  | Básico | 358 ± 11 | 338 ± 9 | -19 | 29 | ruido |
+|  | Intermedio | 268 ± 8 | 271 ± 14 | +2 | 32 | ruido |
+|  | Avanzado | 341 ± 26 | 402 ± 36 | +61 | 89 | ruido |
+|  | **Media** | 542 ± 17 | 539 ± 18 | -2 | 51 | ruido |
+| Fantasmas comidos | Random | 6,12 ± 0,18 | 6,30 ± 0,20 | +0,18 | 0,54 | ruido |
+|  | Aggressive | 4,40 ± 0,17 | 4,54 ± 0,19 | +0,13 | 0,52 | ruido |
+|  | Básico | 3,34 ± 0,14 | 3,48 ± 0,14 | +0,14 | 0,39 | ruido |
+|  | Intermedio | 2,64 ± 0,14 | 3,21 ± 0,14 | +0,57 | 0,39 | mejor |
+|  | Avanzado | 2,15 ± 0,11 | 2,31 ± 0,10 | +0,16 | 0,30 | ruido |
+|  | **Media** | 3,73 ± 0,07 | 3,97 ± 0,07 | +0,24 | 0,19 | mejor |
+
+Para la reentrega nos quedamos con la v3 porque resuelve las dos carreras y contra el intermedio sube 246 puntos. En la media sube 91, pero el margen es de 130, así que no podemos decir que haya mejorado en general.
+
+
+Para ver las pruebas y el uso de IA de esta sesión, consultar el diario completo en [diario.md](diario.md).

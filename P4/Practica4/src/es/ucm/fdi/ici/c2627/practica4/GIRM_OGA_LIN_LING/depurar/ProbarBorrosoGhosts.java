@@ -65,7 +65,7 @@ public class ProbarBorrosoGhosts {
     }
 
     public static void main(String[] args) {
-        for (int v = 2; v <= 4; v++) {
+        for (int v = 2; v <= 6; v++) {
             FunctionBlock fb = cargar(v);
             System.out.println("\nfantasmas v" + v);
             Caso c = new Caso();
@@ -82,7 +82,7 @@ public class ProbarBorrosoGhosts {
             caso(fb, c, v >= 3 ? "interceptar" : "perseguir", "inky tiene un desvio corto");
             c.distancia = 8;
             caso(fb, c, "perseguir", "inky ya tiene a pacman cerca");
-            if (v == 4) {
+            if (v >= 4) {
                 c.distancia = 45;
                 c.asignado = 1;
                 c.comidos = 2;
@@ -102,6 +102,19 @@ public class ProbarBorrosoGhosts {
                 caso(fb, c, "huir", "comestible aunque haya poder asignado");
             }
 
+            if (v >= 4) {
+                c = new Caso();
+                c.distancia = 90;
+                c.tiempo = 5;
+                caso(fb, c, v == 4 ? "huir" : "perseguir", "lejos, quedan 5 turnos");
+                c.distancia = 12;
+                caso(fb, c, "huir", "cerca, quedan 5 turnos");
+                c.distancia = 90;
+                c.tiempo = 50;
+                caso(fb, c, "huir", "lejos, quedan 50 turnos");
+            }
+
+            c = new Caso();
             int puntos = 0;
             for (int rol = 0; rol < 4; rol++) {
                 c.soy = rol;
@@ -109,7 +122,10 @@ public class ProbarBorrosoGhosts {
                     c.distancia = distancia;
                     for (int tiempo : new int[]{1, 8, 20, 50, 120}) {
                         c.tiempo = tiempo;
-                        if (!"huir".equals(evaluar(fb, c))) throw new IllegalStateException("no huye");
+                        String accion = evaluar(fb, c);
+                        boolean puedePerseguir = v >= 5 && distancia > 46 && tiempo < 28;
+                        if (!accion.equals("huir") && !(puedePerseguir && accion.equals("perseguir")))
+                            throw new IllegalStateException("no huye en una situacion de riesgo");
                         puntos++;
                     }
                     c.tiempo = 0;
@@ -119,7 +135,7 @@ public class ProbarBorrosoGhosts {
                         evaluar(fb, c);
                         puntos++;
                     }
-                    if (v != 4 || rol == 0) continue;
+                    if (v < 4 || rol == 0) continue;
                     c.asignado = 1;
                     for (int poder : new int[]{7, 15, 23, 24, 25, 50}) {
                         c.poder = poder;
@@ -142,6 +158,34 @@ public class ProbarBorrosoGhosts {
                             fb.getVariable("perseguir").getValue(), fb.getVariable("interceptar").getValue(), gana);
                 }
             }
+        }
+        curvaDefensa();
+    }
+
+    private static void curvaDefensa() {
+        FunctionBlock antes = cargar(5);
+        FunctionBlock despues = cargar(6);
+        Caso c = new Caso();
+        c.soy = 2;
+        c.asignado = 1;
+        c.comidos = 3;
+        c.poder = 20;
+        c.desvio = 2;
+        c.distancia = 18;
+        caso(antes, c, "defender", "v5: inky a 18 pasos, power pill a 20");
+        caso(despues, c, "interceptar", "v6: mismo cruce, aun le compensa cortar el paso");
+        c.distancia = 24;
+        caso(despues, c, "defender", "v6: con mas distancia ya defiende");
+        c.comidos = 0;
+        caso(despues, c, "interceptar", "v6: empieza otra power pill y pierde la prioridad");
+        c.comidos = 3;
+        System.out.println("distPacman | defender v5 | gana v5 | defender v6 | gana v6");
+        for (c.distancia = 0; c.distancia <= 40; c.distancia++) {
+            String a = evaluar(antes, c);
+            String b = evaluar(despues, c);
+            System.out.printf(Locale.ROOT, "%d | %.3f | %s | %.3f | %s%n", c.distancia,
+                    antes.getVariable("defender").getValue(), a,
+                    despues.getVariable("defender").getValue(), b);
         }
     }
 }

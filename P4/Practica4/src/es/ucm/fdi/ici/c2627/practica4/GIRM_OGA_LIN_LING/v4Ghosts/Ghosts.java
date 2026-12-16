@@ -13,7 +13,7 @@ import pacman.game.Constants.MOVE;
 import pacman.game.Game;
 
 public final class Ghosts extends GhostController {
-    private static final String FCL_PATH = "bin/es/ucm/fdi/ici/c2627/practica4/GIRM_OGA_LIN_LING/v4Ghosts/";
+    private static final String FCL_PATH = "bin/es/ucm/fdi/ici/c2627/practica4/GIRM_OGA_LIN_LING/";
     private final EnumMap<GHOST, FuzzyEngine> motores = new EnumMap<>(GHOST.class);
     private final EnumMap<GHOST, Turno> planes = new EnumMap<>(GHOST.class);
     private final int version;
@@ -25,7 +25,7 @@ public final class Ghosts extends GhostController {
         version = Integer.parseInt(fcl.substring("ghosts-v".length(), fcl.indexOf('.')));
         setName("Ghosts GIRM_OGA_LIN_LING");
         setTeam("GIRM_OGA_LIN_LING");
-        Path ruta = Path.of(FCL_PATH, fcl);
+        Path ruta = Path.of(FCL_PATH, "v" + version + "Ghosts", fcl);
         if (!Files.isRegularFile(ruta)) ruta = Path.of("Practica4").resolve(ruta);
         if (!Files.isRegularFile(ruta)) throw new IllegalArgumentException("no se encuentra " + ruta);
         for (GHOST g : GHOST.values()) {
@@ -54,9 +54,15 @@ public final class Ghosts extends GhostController {
     public EnumMap<GHOST, MOVE> getMove(Game game, long timeDue) {
         EnumMap<GHOST, MOVE> movimientos = new EnumMap<>(GHOST.class);
         int turno = game.getTotalTime();
-        if (turno < turnoAnterior) comidos = 0;
-        if (turno != turnoAnterior) comidos += game.getNumGhostsEaten();
-        turnoAnterior = turno;
+        if (turno != turnoAnterior) {
+            // en la v6 cada power pill inicia una cuenta nueva. si come un
+            // fantasma en el mismo turno, ya cuenta para la nueva pildora
+            if (turno < turnoAnterior || (version >= 6 && game.wasPowerPillEaten())) {
+                comidos = 0;
+            }
+            comidos += game.getNumGhostsEaten();
+            turnoAnterior = turno;
+        }
 
         int pacman = game.getPacmanCurrentNodeIndex();
         int futuro = version >= 3 ? Movimiento.avanzar(game, pacman, game.getPacmanLastMoveMade(), 18) : pacman;

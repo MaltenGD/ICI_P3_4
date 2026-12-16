@@ -41,8 +41,11 @@ public class Ghosts extends GhostController {
                 motor = elegido::getMotor;
                 break;
             }
+            // las tres usan los mismos movimientos y entradas
+            case "ghosts-v6.fcl":
+            case "ghosts-v5.fcl":
             case "ghosts-v4.fcl": {
-                var elegido = new es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.v4Ghosts.Ghosts();
+                var elegido = new es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.v4Ghosts.Ghosts(fcl);
                 controlador = elegido;
                 motor = elegido::getMotor;
                 break;

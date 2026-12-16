@@ -1,25 +1,61 @@
 package es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.depurar;
 
+import es.ucm.fdi.ici.c2627.practica4.GIRM_OGA_LIN_LING.v3MsPacMan.MsPacManInputV3;
+import pacman.game.Game;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.sourceforge.jFuzzyLogic.FIS;
 import net.sourceforge.jFuzzyLogic.FunctionBlock;
 import net.sourceforge.jFuzzyLogic.rule.Rule;
 import net.sourceforge.jFuzzyLogic.rule.Variable;
 
-/**
- * Prueba el .fcl de la v2 (corrección táctica de Power Pills y comida restante) sin jugar.
- */
 public class ProbarBorroso {
-
-    static final String FCL_V2 = "bin/es/ucm/fdi/ici/c2627/practica4/GIRM_OGA_LIN_LING/v2MsPacMan/mspacman-v2.fcl";
-    static final String BLOQUE = "MsPacMan";
     static int fallos = 0;
 
     public static void main(String[] args) {
-        FIS fis = FIS.load(FCL_V2, true);
-        if (fis == null) { System.out.println("No encuentro " + FCL_V2); return; }
-        FunctionBlock fb = fis.getFunctionBlock(BLOQUE);
+        for (int v : new int[]{2, 3}) {
+            Path ruta = Path.of("bin", "es/ucm/fdi/ici/c2627/practica4/GIRM_OGA_LIN_LING", "v" + v + "MsPacMan", "mspacman-v" + v + ".fcl");
+            if (!Files.isRegularFile(ruta)) ruta = Path.of("Practica4").resolve(ruta);
+            FIS fis = FIS.load(ruta.toString(), false);
+            if (fis == null) throw new IllegalStateException("no encuentro " + ruta);
+            FunctionBlock fb = fis.getFunctionBlock("MsPacMan");
+            System.out.println("pruebas pacman v" + v);
+            anteriores(fb);
+            if (v == 3) {
+                carrera(fb, 110, "UP", 10, 10, "irAPPill");
+                carrera(fb, 147, "LEFT", 30, -10, "huir");
+            }
+        }
+        if (fallos != 0) throw new AssertionError(fallos + " casos MAL");
+    }
 
-        System.out.println("=== Pruebas Unitarias FCL v2 ===");
+    // en el primer laberinto la power pill 97 esta a 20 pasos del nodo 16.
+    // usamos el estado del motor para probar tambien el calculo de las distancias.
+    static void carrera(FunctionBlock fb, int blinky, String direccion, int peligro,
+                        int ventaja, String esperada) {
+        Game juego = new Game(1L, 0);
+        String[] estado = juego.getGameState().split(",");
+        estado[5] = "16";
+        estado[6] = "LEFT";
+        estado[9] = String.valueOf(blinky);
+        estado[10] = "0";
+        estado[11] = "0";
+        estado[12] = direccion;
+        // los otros tres quedan en la carcel
+        estado[15] = estado[19] = estado[23] = "40";
+        juego.setGameState(String.join(",", estado));
+
+        MsPacManInputV3 input = new MsPacManInputV3(juego);
+        var datos = input.getFuzzyValues();
+        if (input.getObjetivo() != 97 || datos.get("peligro") != peligro
+                || datos.get("ppill") != 20 || datos.get("ventajaPPill") != ventaja)
+            throw new AssertionError("distancias de la carrera: " + datos);
+        caso(fb, "carrera: peligro " + peligro + ", ventaja " + ventaja, esperada,
+                datos.get("peligro"), datos.get("comestible"), datos.get("ppill"),
+                datos.get("ventajaPPill"), datos.get("perseguidoresCerca"), datos.get("comidaRestante"));
+    }
+
+    static void anteriores(FunctionBlock fb) {
         // caso: (fb, nombre, esperada, peligro, comestible, ppill, ventaja, perseguidores, comidaRestante)
 
         // 1. Sin peligro y comida normal: come
@@ -60,8 +96,6 @@ public class ProbarBorroso {
             evaluar(fb, d, 150, 150, -150, 1, 100);
             System.out.printf("%5d   %s -> %s%n", d, salidas(fb), gana(fb));
         }
-
-        System.out.println(fallos == 0 ? "\nTodos los casos bien." : "\n" + fallos + " casos MAL.");
     }
 
     static void caso(FunctionBlock fb, String nombre, String esperada,
@@ -101,11 +135,13 @@ public class ProbarBorroso {
     static String gana(FunctionBlock fb) {
         String gana = "(ninguna)";
         double max = Double.NEGATIVE_INFINITY;
-        for (Variable v : fb.getVariables().values())
-            if (v.isOutput() && v.getLatestDefuzzifiedValue() > max) {
+        for (String id : new String[]{"comer", "huir", "irAPPill", "perseguir"}) {
+            Variable v = fb.getVariable(id);
+            if (v.getLatestDefuzzifiedValue() > max) {
                 max = v.getLatestDefuzzifiedValue();
                 gana = v.getName();
             }
+        }
         return gana;
     }
 
