@@ -5,13 +5,18 @@
 
 **Rivales:** Random, Aggressive, Basico, Intermedio, Avanzado (300 partidas por versión y rival en `Comparar`, 50 partidas en `Curva`)
 
-**Versión actual candidata:** `v4 corregida` (`k = 3`, castigo por muerte `500`, sin `score`/`time` en similitud), base guardada `cbrdata/GIRM_OGA_LIN_LING/mspacman/`
+**Versión elegida para concurso:** **`v5`** (`USAR_OLVIDO = true`, `USAR_EDIBLE_TIME = false`, `k = 3`, castigo por muerte `500`, umbral `0,7`), base entrenada `cbrdata/GIRM_OGA_LIN_LING/mspacman/`
 
-### Misiones completadas hasta ahora
-- [Una versión que funciona (v1)](#sesión-1-lunes-07-de-diciembre--una-versión-que-funciona-v1) (+1 Verde)
+### Misiones completadas
+- [Una versión que funciona (v1)](#sesión-1-lunes-07-de-diciembre--una-versión-que-funciona-v1) (+1 Verde · Obligatoria)
+- [El diseño](#2-diseño-del-sistema-cbr-estado-final-v5) (+1 Verde · Obligatoria)
+- [El diario y las curvas](#sesión-10-domingo-20-de-diciembre--curvas-finales-de-v5-reentrenamiento-y-cierre) (+1 Verde · Obligatoria)
 - [Quitar lo que no sirve (v2)](#sesión-2-martes-08-de-diciembre--quitar-lo-que-no-sirve-v2) (+1 Azul)
 - [Que morir cuente (v3)](#sesión-3-martes-08-de-diciembre--que-morir-cuente-v3) (+1 Azul)
 - [Votar entre varios vecinos y Cuántos vecinos (v4)](#sesión-4-martes-08-de-diciembre--votar-entre-varios-vecinos-y-cuántos-vecinos-v4) (+1,5 Violeta + 1 Azul)
+- [Olvidar casos (v5)](#sesión-7-jueves-10-de-diciembre--olvidar-casos-runa-morada-15-v5-usar_olvido--true-en-mspacmancbrengine) (+1,5 Violeta)
+- [Un atributo nuevo (v6, descartado)](#sesión-8-viernes-11-de-diciembre--un-atributo-nuevo-runa-morado-15-v6-usar_edible_time--true-en-mspacmancbrengine) (+1,5 Violeta)
+- [Si nadie se parece](#sesión-9-martes-15-de-diciembre--si-nadie-se-parece-runa-azul-1-v6) (+1 Azul)
 
 ---
 ## 0. La versión importada
@@ -154,15 +159,15 @@ Copiar solo el vecino más cercano (`k = 1`) hacía al agente sensible al ruido 
 
 ---
 
-## 2. Diseño del sistema CBR (Estado actual: v4 corregida)
+## 2. Diseño del sistema CBR (Estado final: v5)
 
-- **El caso (descripción):** `nearestPPill` (distancia en pasos a la Power Pill activa más cercana, `Integer`, rango observado `[0, 221]`, con `650` como valor centinela si no queda ninguna); `nearestGhost` (distancia en pasos al fantasma activo más cercano, `Integer`, rango observado `[0, 221]`, con `650` como centinela si todos están en la cárcel); `edibleGhost` (`Boolean`, indica si ese fantasma más cercano es comestible, y `false` cuando ninguno está activo). El CSV conserva `score` y `time` en la descripción por compatibilidad, aunque no intervienen en la similitud.
+- **El caso (descripción):** `nearestPPill` (distancia en pasos a la Power Pill activa más cercana, `Integer`, rango observado `[0, 221]`, con `650` como valor centinela si no queda ninguna); `nearestGhost` (distancia en pasos al fantasma activo más cercano, `Integer`, rango observado `[0, 221]`, con `650` como centinela si todos están en la cárcel); `edibleGhost` (`Boolean`, indica si ese fantasma más cercano es comestible, y `false` cuando ninguno está activo). El CSV conserva `score`, `time` y `edibleTime` en la descripción por compatibilidad, aunque no intervienen en la similitud de `v5` porque empeoraban o no aportaban mejora medible.
 - **Solución:** Enum `Accion` (`COMER`, `HUIR`, `PERSEGUIR`, `IR_A_PPILL`), porque guardar acciones semánticas en lugar de `MOVE` permite reutilizar experiencias entre cruces distintos del laberinto. El caso guarda la acción ejecutada tras adaptarla a los objetivos disponibles.
 - **Resultado:** Puntos ganados tras `TIME_WINDOW = 3` cruces menos un castigo de `500` si Ms. Pac-Man pierde alguna vida en esa ventana, ya que sin penalización las jugadas que conducen a la muerte pueden puntuar positivo.
 - **Base de casos:** Una base CSV por rival en `cbrdata/GIRM_OGA_LIN_LING/<carpeta>/`, consultada únicamente en los cruces (`isJunction`) para no llenar la base de pasillos triviales.
 - **Recuperar:** Similitud global `Average` sobre tres atributos con peso `1` cada uno (promedio aritmético). Se usa `Interval(650)` para ambas distancias y `Equal()` para `edibleGhost`. Se recuperan los `k = 3` primeros vecinos ordenados por similitud. Solo se vota con vecinos cuya similitud es al menos `0,7`.
-- **Reutilizar:** Media ponderada por similitud del resultado de cada `Accion` presente en los `k = 3` vecinos (`sum(sim * score) / sum(sim)`). Si ningún vecino supera `0,7` o la mejor media es `< 100`, se delega en `planB` (azar en concurso).
-- **Retener:** Se almacenan los casos al completar la ventana de revisión (`StoreCasesMethod`). Las ventanas que siguen abiertas al terminar la partida se descartan para evitar resultados parciales.
+- **Reutilizar:** Media ponderada por similitud del resultado de cada `Accion` presente en los `k = 3` vecinos (`sum(sim * score) / sum(sim)`). Si ningún vecino supera `0,7` o la mejor media es `< 100`, se delega en `planB` (azar evitando la acción fallida en concurso).
+- **Retener:** Al completar la ventana de revisión (`TIME_WINDOW = 3`), solo se guarda el caso (`StoreCasesMethod`) si entre los 5 vecinos más parecidos hay menos de 3 con similitud `>= 0,98`, misma `Accion` y mismo tramo de resultado (`< 0`, `[0, 99]`, `>= 100`), evitando que la base crezca sin control (~1,2–1,4 ms/decisión tras 50 partidas). Las ventanas abiertas al acabar la partida se descartan para evitar resultados parciales.
 
 ## Sesión 6 (Miércoles 09 de diciembre) · Cierre de los obligatorios
 
@@ -268,7 +273,9 @@ Cada partida, en curva-Aggressive.csv.
 
 Por tanto, aunque las últimas partidas obtienen una puntuación media superior, la diferencia no supera el margen de incertidumbre y no se puede afirmar que exista una mejora estadísticamente significativa.
 
-Los valores de los umbrales se mantienen inicialmente en 0,7 y 100. Las mediciones de similitud y resultados anteriores se registran durante las partidas para estudiar su distribución y poder justificar futuros ajustes.
+Los valores de los umbrales se mantienen en 0,7 y 100. Para validar el umbral de similitud se midieron tres valores (`0,5`, `0,7` y `0,85`) en `Comparar` (300 partidas por rival sobre la base `mspacman` de `v5`):
+- **`0,7` frente a `0,5`:** `2643 ± 34` puntos frente a `2541 ± 33` (`+102`, `2·ET_D = 95`, **mejora significativa**; fantasmas comidos `2,45` vs `2,30`, `+0,15 ± 0,14`).
+- **`0,85` frente a `0,7`:** `2622 ± 36` frente a `2643 ± 34` (`-20`, `2·ET_D = 98`, ruido). Se mantiene **`0,7`**.
 
 - **Conclusión**
 
@@ -281,3 +288,13 @@ La modificación introduce un mecanismo para evitar reutilizaciones poco justifi
 - **Uso de IA**
 
 Se utilizó IA para revisar e implementar los cambios en MsPacManCBRengine, introducir los dos umbrales de reutilización y añadir la impresión de las mediciones de similitud y resultados anteriores. También se revisó el funcionamiento del plan B para mantener el comportamiento aleatorio exigido en el concurso.
+
+---
+
+## Sesión 10 (Domingo 20 de diciembre) · Curvas finales de `v5`, reentrenamiento y cierre
+
+- **Qué se hizo:** Se desactivaron los mensajes de depuración por consola (`MEDIR_SIMILITUD = false`), se reentrenó la base `cbrdata/GIRM_OGA_LIN_LING/mspacman/` con `Entrenar` (20 partidas/rival) para que todos los CSV tengan las 9 columnas de `plaintextconfig.xml` (incluyendo `edibleTime`), y se sacaron las curvas definitivas de `v5` (`curva-*.csv` y `grafica-*.png`) contra 3 rivales (50 partidas, plan B apagado):
+  - **Aggressive (`curva-Aggressive.csv`):** `3109 ± 578` → `4832 ± 869` (`+1723`, `2·ET_D = 2088`), `2148` casos, `1,384 ms/decisión`.
+  - **Basico (`curva-Basico.csv`):** `1604 ± 258` → `2420 ± 329` (`+816`, `2·ET_D = 835`), `1528` casos, `1,282 ms/decisión`.
+  - **Avanzado (`curva-Avanzado.csv`):** `1681 ± 245` → `1486 ± 149` (`-195`, `2·ET_D = 575`), `1246` casos, `1,162 ms/decisión`.
+- **Elección para el concurso:** Se entrega **`v5`** (`USAR_OLVIDO = true`, `USAR_EDIBLE_TIME = false`, `k = 3`, castigo por muerte `500`, umbral `0,7`), que mantiene la mejora significativa de `v4` controlando el tamaño de la base (~15% menos casos) y con tiempos de decisión en torno a `1,2–1,4 ms` (muy lejos de los `40 ms`).

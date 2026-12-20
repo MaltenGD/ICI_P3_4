@@ -37,6 +37,7 @@ public class MsPacManCBRengine implements StandardCBRApplication {
     private final boolean usarPlanB;
     private final boolean usarScoreYTime;
     private final int kVecinos;
+    private final double umbralSimilitud;
 
     private String opponent;
     private Game game;
@@ -54,7 +55,7 @@ public class MsPacManCBRengine implements StandardCBRApplication {
     private static final double UMBRAL_RESULTADO = 100.0;
 
     // Medición de similitudes durante las partidas
-    private static final boolean MEDIR_SIMILITUD = true;
+    private static final boolean MEDIR_SIMILITUD = false;
     
     
     public MsPacManCBRengine(
@@ -72,6 +73,17 @@ public class MsPacManCBRengine implements StandardCBRApplication {
             boolean usarPlanB,
             boolean usarScoreYTime,
             int kVecinos) {
+        this(storageManager, baseDeCasos, aprender, usarPlanB, usarScoreYTime, kVecinos, UMBRAL_SIMILITUD);
+    }
+
+    public MsPacManCBRengine(
+            MsPacManStorageManager storageManager,
+            String baseDeCasos,
+            boolean aprender,
+            boolean usarPlanB,
+            boolean usarScoreYTime,
+            int kVecinos,
+            double umbralSimilitud) {
 
         this.storageManager = storageManager;
         this.caseBasePath = "cbrdata" + File.separator
@@ -82,6 +94,7 @@ public class MsPacManCBRengine implements StandardCBRApplication {
         this.usarPlanB = usarPlanB;
         this.usarScoreYTime = usarScoreYTime;
         this.kVecinos = Math.max(1, kVecinos);
+        this.umbralSimilitud = umbralSimilitud;
     }
 
     public void setOpponent(String opponent) {
@@ -195,7 +208,7 @@ public class MsPacManCBRengine implements StandardCBRApplication {
 	    }
 	
 	    // Primer umbral: el caso debe parecerse suficientemente.
-	    if (mejorSimilitud < UMBRAL_SIMILITUD) {
+	    if (mejorSimilitud < umbralSimilitud) {
 	        return planB(primeraAccion);
 	    }
 	
@@ -219,7 +232,7 @@ public class MsPacManCBRengine implements StandardCBRApplication {
 	
 	        double sim = rr.getEval();
 	
-	        if (sim < UMBRAL_SIMILITUD) {
+	        if (sim < umbralSimilitud) {
 	            continue;
 	        }
 	

@@ -40,10 +40,15 @@ public class MsPacMan extends PacmanController {
 
     public MsPacMan(String baseDeCasos, boolean aprender, boolean planB,
                     boolean usarScoreYTime, int castigoMuerte, int kVecinos) {
+        this(baseDeCasos, aprender, planB, usarScoreYTime, castigoMuerte, kVecinos, 0.7);
+    }
+
+    public MsPacMan(String baseDeCasos, boolean aprender, boolean planB,
+                    boolean usarScoreYTime, int castigoMuerte, int kVecinos, double umbralSimilitud) {
         setName("MsPacMan GIRM_OGA_LIN_LING");
         setTeam("GIRM_OGA_LIN_LING");
         storageManager = new MsPacManStorageManager(castigoMuerte);
-        cbrEngine = new MsPacManCBRengine(storageManager, baseDeCasos, aprender, planB, usarScoreYTime, kVecinos);
+        cbrEngine = new MsPacManCBRengine(storageManager, baseDeCasos, aprender, planB, usarScoreYTime, kVecinos, umbralSimilitud);
     }
 
     /** Antes de cada partida: lee la base de casos de este rival (el nombre de su clase). */
