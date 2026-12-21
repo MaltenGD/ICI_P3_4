@@ -17,6 +17,7 @@
 - [Olvidar casos (v5)](#sesión-7-jueves-10-de-diciembre--olvidar-casos-runa-morada-15-v5-usar_olvido--true-en-mspacmancbrengine) (+1,5 Violeta)
 - [Un atributo nuevo (v6, descartado)](#sesión-8-viernes-11-de-diciembre--un-atributo-nuevo-runa-morado-15-v6-usar_edible_time--true-en-mspacmancbrengine) (+1,5 Violeta)
 - [Si nadie se parece](#sesión-9-martes-15-de-diciembre--si-nadie-se-parece-runa-azul-1-v6) (+1 Azul)
+- [Probar lo que no se ha probado (v7)](#sesión-11-lunes-21-de-diciembre--probar-lo-que-no-se-ha-probado-v7) (+1,5 Violeta)
 
 ---
 ## 0. La versión importada
@@ -298,3 +299,43 @@ Se utilizó IA para revisar e implementar los cambios en MsPacManCBRengine, intr
   - **Basico (`curva-Basico.csv`):** `1604 ± 258` → `2420 ± 329` (`+816`, `2·ET_D = 835`), `1528` casos, `1,282 ms/decisión`.
   - **Avanzado (`curva-Avanzado.csv`):** `1681 ± 245` → `1486 ± 149` (`-195`, `2·ET_D = 575`), `1246` casos, `1,162 ms/decisión`.
 - **Elección para el concurso:** Se entrega **`v5`** (`USAR_OLVIDO = true`, `USAR_EDIBLE_TIME = false`, `k = 3`, castigo por muerte `500`, umbral `0,7`), que mantiene la mejora significativa de `v4` controlando el tamaño de la base (~15% menos casos) y con tiempos de decisión en torno a `1,2–1,4 ms` (muy lejos de los `40 ms`).
+
+---
+
+## Sesión 11 (Lunes 21 de diciembre) · Probar lo que no se ha probado (v7)
+
+- **Qué cambia y por qué**
+
+Se ha partido de la v5. Por ejemplo, si los tres vecinos habían elegido comer y les había ido bien, Pac-Man volvía a comer. El problema es que igual le venía mejor ir a por la power pill y no tenía con qué comparar.
+
+En `reuse()` se ha aprovechado la suma de similitudes que ya se usaba para votar. Si vale 0 para una acción, ninguno de los vecinos que ha votado la ha probado. Con `USAR_EXPLORACION = true`, un 10 % de las veces se intenta hacer una de esas acciones al azar, siempre que se pueda. Si no queda ninguna por probar, se vota como antes. Esto solo se hace mientras aprende.
+
+- **Curva con y sin exploración** (50 partidas por rival desde cero, plan B apagado)
+
+Se ha vuelto a medir la v5 para hacer las dos pruebas en las mismas condiciones. Cada columna recoge la media de puntos de diez partidas.
+
+| Rival | Versión | 1 a 10 | 11 a 20 | 21 a 30 | 31 a 40 | 41 a 50 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Aggressive | v5 | 4182 | 4951 | 3172 | 2561 | 4732 |
+| Aggressive | v7 | 3234 | 3190 | 4005 | 4879 | 2699 |
+| Basico | v5 | 2314 | 1884 | 1907 | 1899 | 2111 |
+| Basico | v7 | 2606 | 2686 | 2230 | 2397 | 2180 |
+| Avanzado | v5 | 1820 | 1881 | 1992 | 1562 | 1675 |
+| Avanzado | v7 | 1481 | 1712 | 1517 | 1511 | 1644 |
+
+- **Comparar** (20 partidas de entrenamiento y 300 de prueba por rival y versión, con la base congelada)
+
+| Puntos | v5 | v7 | D | 2·ET_D | Resultado |
+| --- | ---: | ---: | ---: | ---: | --- |
+| MEDIA (5) | 2636 ± 31 | 2589 ± 31 | -47 | 88 | ruido |
+
+Contra Random se ha mejorado, pero contra Basico y Avanzado se ha empeorado. Como en la media la diferencia no supera el margen de 88 puntos, nos quedamos con la v5 y dejamos `USAR_EXPLORACION = false` en `MsPacManCBRengine.java`.
+
+- **Uso de IA**
+
+Se ha usado para programar la exploración. Se decidió dejar solo esta misión y mantener la v5 tal y como estaba.
+
+- **Prompt:**
+
+1. Partiendo de la v5, quiero que pacman pruebe de vez en cuando acciones que no hayan realizado sus vecinos. aprovecha el bucle de la votacion en reuse para saber que acciones no han recibido votos y elige una de ellas al azar con una probabilidad del 10 %. añade una constante para activar y desactivar esta funcionalidad igual que en las misiones anteriores.
+2. comprueba que las acciones que vaya a probar se puedan realizar, por ejemplo que no intente perseguir si no hay fantasmas comestibles. si no hay ninguna accion nueva disponible que siga con la votacion normal. haz tambien que la exploracion solo funcione durante el aprendizaje y compara las curvas de ambas versiones con los mismos rivales para ver si merece la pena mantener el cambio.

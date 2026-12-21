@@ -2,7 +2,9 @@
 package es.ucm.fdi.ici.c2627.practica6.GIRM_OGA_LIN_LING.mspacman;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 
 import es.ucm.fdi.gaia.jcolibri.cbraplications.StandardCBRApplication;
 import es.ucm.fdi.gaia.jcolibri.cbrcore.Attribute;
@@ -49,6 +51,11 @@ public class MsPacManCBRengine implements StandardCBRApplication {
 
     private static final boolean USAR_EDIBLE_TIME = false;
     private static final boolean USAR_OLVIDO = true;
+
+    // v5 apagado, v7 encendido solo mientras aprende
+    private static final boolean USAR_EXPLORACION = false;
+    // probabilidad de probar una accion que no aparece entre los vecinos
+    private static final double PROB_EXPLORAR = 0.10;
     
     // Umbrales de reutilización
     private static final double UMBRAL_SIMILITUD = 0.7;
@@ -179,6 +186,20 @@ public class MsPacManCBRengine implements StandardCBRApplication {
     }
 
 
+    private Accion accionSinProbar(double[] sumaSim) {
+        List<Accion> opciones = new ArrayList<>();
+        for (Accion accion : Accion.values()) {
+            // si ya tiene votos, algun vecino la ha probado
+            if (sumaSim[accion.ordinal()] > 0) continue;
+
+            // si no hay objetivo, decidir cambia la accion por comer
+            if (accion == Accion.COMER && game.getNumberOfActivePills() == 0) continue;
+            if (accion.decidir(game).accion == accion) opciones.add(accion);
+        }
+        if (opciones.isEmpty()) return null;
+        return opciones.get((int) (Math.random() * opciones.size()));
+    }
+
 	private Accion reuse(Collection<RetrievalResult> eval) {
 	
 	    Collection<RetrievalResult> topK =
@@ -250,6 +271,12 @@ public class MsPacManCBRengine implements StandardCBRApplication {
 	        sumaSim[idx] += sim;
 	    }
 	
+	    // si no queda nada nuevo que probar, seguimos con la votacion
+	    if (aprender && USAR_EXPLORACION && Math.random() < PROB_EXPLORAR) {
+	        Accion nueva = accionSinProbar(sumaSim);
+	        if (nueva != null) return nueva;
+	    }
+
 	    Accion mejorAccion = null;
 	    double mejorMedia = Double.NEGATIVE_INFINITY;
 	
